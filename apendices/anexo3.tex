@@ -1,18 +1,18 @@
 \chapter{Metodología de extracción y formalización de criterios curriculares}\label{anexo:extraccion}
 
-Este anexo documenta cómo se estructuró la base de conocimiento de la oferta académica del IPN en la Ciudad de México a partir de fuentes oficiales.
+Este anexo documenta cómo se estructuró la base de conocimiento de la oferta académica del IPN en la Ciudad de México a partir de fuentes oficiales, el prompt diseñado para la extracción y el proceso de comparación entre dos modelos de lenguaje.
 
 \section{Corpus curricular de nivel superior del IPN}
-Se reunió un documento oficial por cada carrera de nivel superior que imparte el IPN en la Ciudad de México (66 documentos). De cada uno se procesaron tres componentes:
+Se reunió un documento oficial por cada carrera de nivel superior que imparte el IPN en la Ciudad de México (66 documentos). La fuente primaria fue el portal de oferta educativa del Instituto (\texttt{www.ipn.mx}), de donde se consultó el objetivo formativo, el perfil de ingreso y el perfil de egreso de cada programa. De cada documento se procesaron tres componentes:
 \begin{enumerate}
     \item \textbf{Objetivo general del programa:} define la misión formativa, el campo de aplicación y la orientación disciplinar.
     \item \textbf{Perfil de ingreso:} especifica los conocimientos previos, aptitudes y disposiciones esperadas en los aspirantes.
     \item \textbf{Perfil de egreso:} detalla las competencias profesionales, destrezas técnicas y campos laborales del graduado.
 \end{enumerate}
-Los documentos PDF se convirtieron a Markdown antes de enviarlos al modelo de lenguaje, lo que reduce el número de tokens.
+Los documentos PDF se organizaron en una carpeta de Google Drive y se proporcionaron a los modelos mediante recuperación aumentada por generación (RAG). Este procedimiento permitió consultar el contenido curricular de cada carrera sin sustituir sus perfiles oficiales por un resumen elaborado previamente.
 
 \section{Directrices psicológicas para la formalización RIASEC}
-La Licenciada en Psicología Paola Alejandra Luna Cabrera estableció las reglas de correspondencia entre los descriptores curriculares y la taxonomía RIASEC~\cite{Holland1997}. Los criterios generados por el modelo de lenguaje se revisaron con esas reglas (esquema \textit{Human-in-the-Loop}):
+La Licenciada en Psicología Paola Alejandra Luna Cabrera estableció las reglas de correspondencia entre los descriptores curriculares y la taxonomía RIASEC~\cite{Holland1997}. Los criterios generados por los modelos de lenguaje se revisaron con esas reglas mediante un esquema \textit{Human-in-the-Loop}:
 \begin{itemize}
     \item \textbf{Realista ($R$):} manipulación de instrumentos y maquinaria, diseño mecánico, circuitos físicos, pruebas de laboratorio y actividades operativas.
     \item \textbf{Investigador ($I$):} habilidades analíticas, resolución matemática, modelado formal, diseño de algoritmos, análisis biomédico e investigación científica.
@@ -22,27 +22,42 @@ La Licenciada en Psicología Paola Alejandra Luna Cabrera estableció las reglas
     \item \textbf{Convencional ($C$):} cumplimiento de normas y estándares, auditoría, control de calidad, seguridad informática y gestión de registros.
 \end{itemize}
 
-\section{Estructura del prompt de extracción}
-La extracción usó Gemini 2.5 Pro con temperatura 0.2, una carrera por llamada, y respuesta estructurada. La figura~\ref{fig:prompt-extraccion} resume las instrucciones.
+\section{Prompt de extracción}
 
-\begin{figure}[htbp]
+Con la asesoría de la Licenciada en Psicología Paola Alejandra Luna Cabrera se diseñó un único prompt que especifica el rol del modelo, las fuentes a analizar, las reglas de cobertura RIASEC, la jerarquía de fuentes y el formato de salida. Su participación permitió establecer criterios claros de correspondencia entre los descriptores curriculares y las dimensiones RIASEC. Sus elementos principales son:
+
+\begin{itemize}
+    \item \textbf{Rol:} experto en psicología educativa especializado en orientación vocacional, análisis curricular y clasificación de competencias según el modelo RIASEC de Holland.
+    \item \textbf{Objetivo:} extraer, normalizar y clasificar competencias de los perfiles de ingreso y egreso, y generar un archivo Excel con tres hojas (\texttt{criterios}, \texttt{fuentes}, \texttt{cobertura\_riasec}).
+    \item \textbf{Cobertura:} exactamente un criterio por cada dimensión $R$, $I$, $S$, $E$ y $C$; cero o uno para $A$.
+    \item \textbf{Estructura de cada criterio:} verbo en infinitivo + objeto + contexto disciplinar; resumen de 2 a 8 palabras (máximo 12); sin sujeto, sin adornos, sin duplicados semánticos.
+    \item \textbf{Jerarquía de fuentes:} PERFIL (ingreso y egreso, estrategia flexible) $\rightarrow$ INTERNET (solo dimensiones obligatorias faltantes; sin blogs, foros, wikis ni IA generativa) $\rightarrow$ CONTINGENCIA (plantilla fija; nunca para la dimensión $A$).
+    \item \textbf{Hoja \texttt{criterios}:} columnas \texttt{carrera\_id}, \texttt{type\_id} (siempre 1), \texttt{riasec\_id}, \texttt{desc\_criterio}, \texttt{resumen\_criterio}, \texttt{origen}, \texttt{fuente\_id}.
+    \item \textbf{Hoja \texttt{fuentes}:} solo criterios de origen INTERNET, con URL, institución y fragmento de evidencia.
+    \item \textbf{Hoja \texttt{cobertura\_riasec}:} una fila por carrera con el método de obtención de cada dimensión y el estado final (\textit{COMPLETO CON EVIDENCIA}, \textit{COMPLETO CON CONTINGENCIA} o \textit{NO PROCESADO}).
+\end{itemize}
+
+El prompt también incluye una lista de verificación de 20 puntos que el modelo debe aplicar antes de entregar el resultado, con controles sobre cobertura, jerarquía de fuentes, marcadores de contingencia, contenido y formato de las tres hojas.
+
+\section{Ejecución en dos modelos y comparación}
+
+El mismo prompt se ejecutó en dos modelos, procesando una carrera por llamada:
+\begin{itemize}
+    \item \textbf{Gemini 4 Argon} (\texttt{gemini-4-argon}, Google DeepMind).
+    \item \textbf{GPT-6 Astra} (\texttt{gpt-6-astra}, OpenAI).
+\end{itemize}
+
+Los resultados de ambos modelos se compararon criterio a criterio por carrera. Cuando los dos coincidían en dimensión asignada y el criterio era semánticamente equivalente, se aceptaba directamente. Cuando diferían, se consultaba el texto del perfil original para determinar cuál clasificación era más fiel al documento. Una muestra representativa fue revisada por la asesora en psicología conforme a las directrices de la sección anterior. Si sus observaciones implicaban modificar la clasificación o el texto, se ajustaba el prompt y se repetía la extracción para las carreras afectadas; si no había observaciones, el proceso finalizaba.
+
+\section{Resultado consolidado}
+
+El resultado final se consolidó en un archivo Excel con las tres hojas requeridas. La figura~\ref{fig:criterios-final-anexo} muestra la hoja \texttt{criterios} del archivo consolidado, con las pestañas \texttt{fuentes} y \texttt{cobertura\_riasec} visibles al pie.
+
+\begin{figure}[H]
 \centering
-\begin{minipage}{0.95\textwidth}
-\ttfamily\small
-\textbf{INSTRUCCIONES DEL PROMPT DE EXTRACCIÓN (RESUMEN)}\par\smallskip
-\textbf{Rol:} experto en psicología educativa y orientación vocacional (modelo Holland).\par
-\textbf{Entrada:} documento de la carrera (objetivo, perfil de ingreso y perfil de egreso).\par\smallskip
-\textbf{Reglas:}\par
-1. Un criterio por cada dimensión R, I, S, E y C. Cero o uno para A.\par
-2. Cada criterio es una habilidad: verbo en infinitivo, objeto y contexto. Sin sujeto, sin adornos, sin duplicados.\par
-3. Resumen de 2 a 8 palabras (máximo 12).\par
-4. Códigos de dimensión: R=1, I=2, A=3, S=4, E=5, C=6.\par
-5. Orden de fuentes: PERFIL, luego INTERNET y por último CONTINGENCIA. A nunca se obtiene por contingencia.\par
-6. En INTERNET no se aceptan blogs, foros, wikis ni respuestas de IA generativa.\par\smallskip
-\textbf{Salida:} tres hojas: criterios, fuentes y cobertura\_riasec.
-\end{minipage}
-\caption{Resumen de las instrucciones del prompt de extracción}
-\label{fig:prompt-extraccion}
+\includegraphics[width=\textwidth]{imagenesFinal/finalcri.png}
+\caption{Hoja \texttt{criterios} del archivo Excel consolidado. Columnas visibles: \texttt{carrera\_id}, \texttt{type\_id}, \texttt{riasec\_id}, \texttt{desc\_criterio}, \texttt{resumen\_criterio}, \texttt{origen} y \texttt{fuente\_id}. Las pestañas \texttt{fuentes} y \texttt{cobertura\_riasec} aparecen al pie de la hoja.}
+\label{fig:criterios-final-anexo}
 \end{figure}
 
 \section{Persistencia en la base de datos}

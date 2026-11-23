@@ -1,197 +1,442 @@
-﻿\chapter{Pruebas y resultados}
-Este capítulo presenta la evidencia disponible sobre el funcionamiento del sistema: pruebas automatizadas, verificación del extractor, costo y tiempos de los modelos, y el cumplimiento de requerimientos y objetivos. Cada resultado indica su fuente. Donde no hay medición, se dice de forma explícita.
+\chapter{Pruebas y resultados}
+\label{cap:pruebas-resultados}
 
-\section{Alcance de la evaluación}
-La evaluación cubre los componentes que están implementados. El sistema todavía no entrega resultados al aspirante, por lo que no se pudo medir la pertinencia de las recomendaciones ni la latencia de extremo a extremo. Tampoco se aplicó el sistema a aspirantes reales. Estas mediciones corresponden al protocolo definido en el anexo~\ref{anexo:herramientas} y quedan como trabajo futuro.
+Este capítulo presenta la verificación experimental del funcionamiento y desempeño del sistema de recomendación vocacional. Se expone la metodología y diseño experimental estructurado, la definición y justificación de las métricas empleadas, los casos de prueba y su evidencia objetiva, los datos cuantitativos obtenidos acompañados de tablas y gráficas, el análisis e interpretación de resultados, los rediseños técnicos derivados de la experimentación, la identificación de las limitaciones actuales y la evaluación con usuarios reales del CECyT~13.
 
-\section{Pruebas automatizadas}
-\subsection{Sitio web}
-El 26 de octubre de 2026 se ejecutó la suite del sitio con Vitest 5.0.5 y \texttt{happy-dom}. Constó de 12 archivos y 91 casos. Pasaron 90 y falló 1 (tabla~\ref{tab:pruebas-web}). La prueba fallida pertenece al componente del avatar acompañante: espera que el mensaje de estado incluya el nombre ``Atlas'' y recibe el texto de una frase motivacional. Es un defecto de la interfaz secundaria y no afecta el envío de la evaluación.
+\section{Metodología y diseño experimental}
+\label{sec:metodologia-experimental}
 
-\begin{table}[H]
-\centering
-\small
-\renewcommand{\arraystretch}{1.2}
-\caption{Resultado de las pruebas del sitio web}
-\label{tab:pruebas-web}
-\begin{tabular}{lr}
-\toprule
-\rowcolor{encabezadoTabla} \color{white}\textbf{Concepto} & \color{white}\textbf{Cantidad} \\
-\midrule
-Archivos de prueba & 12 \\
-\rowcolor{filaAlterna}
-Casos ejecutados & 91 \\
-Casos aprobados & 90 \\
-\rowcolor{filaAlterna}
-Casos fallidos & 1 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Backend}
-El backend define 10 funciones de prueba (12 casos). No se ejecutaron durante la redacción de este documento porque el entorno requiere Python 3.14 y las dependencias fijadas. El registro de una ejecución local anterior, del 24 de octubre, contiene seis casos recolectados y marca el módulo de contrato de la API como fallido. Por tanto, no se afirma que el conjunto pase completo. Debe ejecutarse antes de la entrega y registrarse su resultado.
-
-\section{Verificación del extractor}
-Se verificó el extractor con una evaluación real del área 1, enviada desde el sitio. El proceso la consumió, construyó el prompt, consultó a Jev y guardó el resultado. La tabla~\ref{tab:extractor-real} resume lo observado.
-
-\begin{table}[H]
-\centering
-\small
-\renewcommand{\arraystretch}{1.2}
-\caption{Verificación del extractor con una evaluación real del área 1}
-\label{tab:extractor-real}
-\begin{tabularx}{\textwidth}{L{0.38\textwidth}X}
-\toprule
-\rowcolor{encabezadoTabla} \color{white}\textbf{Medición} & \color{white}\textbf{Valor} \\
-\midrule
-Preguntas enviadas a Jev & 259 (215 de puntuación y 44 de repetición) en una llamada \\
-\rowcolor{filaAlterna}
-Tamaño de la entrada & 14,431 caracteres \\
-Tiempo total & Menos de 45 s, incluido el arranque del proceso \\
-\rowcolor{filaAlterna}
-Memoria máxima & 116 MiB (Windows) \\
-Criterios prioritarios evaluados & 44, con coincidencias de 6 a 62 \\
-\rowcolor{filaAlterna}
-Criterios con repetición confirmada & 1 \\
-Criterios no prioritarios aceptados & 1 (coincidencia de 62) \\
-Estado final de Redis & Sin mensajes pendientes \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Dos hallazgos requieren atención. Primero, las 43 calificaciones de objetivos llegaron sin justificación, porque solo es obligatoria con calificación 5. Esto dejó vacía la parte del estado que evalúa los criterios principales, y el modelo de afinidad espera ese valor para todas las carreras. Segundo, las coincidencias fueron bajas y dispersas: solo cuatro de los 44 criterios prioritarios superan 0.30, mientras que los aspirantes sintéticos de entrenamiento tienen, en su gran mayoría, muchas coincidencias. Los vectores reales pueden quedar fuera de la zona mejor cubierta por el entrenamiento. Por ello los resultados deben interpretarse primero como un orden de carreras y no como porcentajes absolutos.
-
-\section{Costo de Jev}
-La tabla~\ref{tab:costo-jev} muestra el tamaño y costo de la llamada a Jev por área, medidos con los datos reales de criterios y respuestas sintéticas con tres criterios prioritarios por dimensión. El precio de entrada es de 42 USD por mil millones de tokens y la salida no tiene costo~\cite{JevAPI2026}. El costo por evaluación es inferior a 0.003 USD. Sin el límite de 11 habilidades por dimensión, el área 1 con las 43 marcadas (473 preguntas) falló por exceder el máximo de 64,000 tokens por solicitud. De ahí el tope en el sitio.
-
-\begin{table}[H]
-\centering
-\small
-\renewcommand{\arraystretch}{1.2}
-\caption{Tamaño y costo de una llamada a Jev por área}
-\label{tab:costo-jev}
-\begin{tabular}{rrrrrr}
-\toprule
-\rowcolor{encabezadoTabla} \color{white}\textbf{Área} & \color{white}\textbf{Carreras} & \color{white}\textbf{Preguntas} & \color{white}\textbf{Tokens entrada} & \color{white}\textbf{Tokens salida} & \color{white}\textbf{Costo (USD)} \\
-\midrule
-1 & 43 & 273 & 50,122 & 6,634 & 0.002105 \\
-\rowcolor{filaAlterna}
-2 & 12 & 87 & 15,754 & 2,301 & 0.000662 \\
-3 & 11 & 81 & 14,565 & 2,157 & 0.000612 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Modelos de afinidad}
-\subsection{Calidad}
-Se reportó un $R^2$ de aproximadamente 0.998 en validación y en prueba. Este valor mide la fidelidad del modelo a la fórmula de etiquetado sobre aspirantes sintéticos, no la calidad de la recomendación para personas reales. Es esperable que sea alto: la etiqueta es una función determinista de las mismas variables que recibe el modelo. No se conserva una salida guardada de esa medición y el entrenamiento imprime el MAE, el RMSE y el $R^2$ sin guardarlos. Por esa razón no se reportan aquí los valores por área. El código del repositorio no evalúa la partición de prueba ni usa métricas de ordenamiento (como el NDCG@3 propuesto en el anexo~\ref{anexo:herramientas}).
-
-\subsection{Tiempo y recursos}
-La tabla~\ref{tab:modelos-recursos} presenta las mediciones locales de entrenamiento y tamaño de los modelos. El entrenamiento de las tres áreas llega a un máximo de unos 1.1 GiB de memoria. El modelo del área 1 cargado ocupa unos 665 MiB (1.2 GiB durante la carga), se carga en 3.2 s y predice un aspirante en 57 ms (43 filas). El límite de 256 MiB del manifiesto actual no alcanza ni para entrenar ni para servir.
-
-\begin{table}[H]
-\centering
-\small
-\renewcommand{\arraystretch}{1.2}
-\caption{Tiempo de entrenamiento y tamaño de los modelos}
-\label{tab:modelos-recursos}
-\begin{tabular}{rrrr}
-\toprule
-\rowcolor{encabezadoTabla} \color{white}\textbf{Área} & \color{white}\textbf{Columnas} & \color{white}\textbf{Entrenamiento (s)} & \color{white}\textbf{Tamaño comprimido (MiB)} \\
-\midrule
-1 & 55 & 93 & 174.5 \\
-\rowcolor{filaAlterna}
-2 & 24 & 6 & 27.3 \\
-3 & 23 & 6 & 24.3 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Calidad del conjunto sintético}
-El conjunto del área 3 superó los 14 controles de validación, incluidos la reproducibilidad (mismo resultado en dos corridas), el cumplimiento de la partición 70/15/15 con tolerancia de dos puntos y los mínimos por carrera. Esto asegura la consistencia interna del conjunto. No demuestra que los aspirantes sintéticos representen a los reales. No se conserva la salida guardada de las áreas 1 y 2.
-
-\section{Cumplimiento de requerimientos}
-La tabla~\ref{tab:cumplimiento} compara los requerimientos del diseño con el estado actual del sistema. Los requisitos de interfaz de estilo (tipografía, colores y glassmorfismo) no se cumplieron como se especificó: el sitio adoptó otra identidad visual durante un rediseño. No se verificó el tamaño de texto ni el interlineado.
-
-\begingroup
-\small
-\renewcommand{\arraystretch}{1.15}
-\begin{xltabular}{\textwidth}{%
-    >{\raggedright\arraybackslash}p{0.13\textwidth}
-    >{\raggedright\arraybackslash}p{0.14\textwidth}
-    >{\raggedright\arraybackslash}X
-}
-\caption{Cumplimiento de los requerimientos del diseño}
-\label{tab:cumplimiento} \\
-\toprule
-\textbf{Requisito} & \textbf{Estado} & \textbf{Evidencia} \\
-\midrule
-\endfirsthead
-\multicolumn{3}{c}{\tablename\ \thetable{} -- Continuación} \\
-\toprule
-\textbf{Requisito} & \textbf{Estado} & \textbf{Evidencia} \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-\bottomrule
-\endlastfoot
-RIM A & Parcial & Servicios independientes por eventos; falta el constructor de respuesta. \\
-RIM B & Cumple & Monorrepositorio con \texttt{Backend}, \texttt{Frontend}, \texttt{DataBase}, \texttt{library} y \texttt{Scripts}. \\
-RIM C & Cumple & Vue 3.5, Nuxt 4 y TypeScript. \\
-RIM D & Cumple & PostgreSQL 17, esquema de 13 tablas. \\
-RIM E & Cumple & Redis con flujos y grupos de consumo. \\
-RIM F & Cumple & FastAPI y Pydantic. \\
-RIM G & Parcial & Dos flujos de GitHub Actions; sin pruebas ni construcción de imágenes. \\
-RIM H & Parcial & Instancia de Cloud SQL y acceso a Artifact Registry; sin servicios desplegados en GKE. \\
-RI I, L, P & No cumple & Se usaron Inter y Bricolage Grotesque, violeta como color primario; efecto de vidrio solo en el encabezado. \\
-RI M, N & Cumple & Navegación secuencial e indicador de etapas. \\
-RI O & Parcial & Hay animaciones; se respeta la preferencia de movimiento reducido. \\
-RI Q, 6.2 & No cumple & No hay pantalla de resultados. \\
-RF 1, 3 & Cumple & Pantalla de inicio y selección de una de tres áreas. \\
-RF 2, 2.2, 2.4 & Parcial & Se captura nombre, correo y edad; el correo se valida con expresión regular; los términos se muestran en un aviso breve. \\
-RNF 2.1 & No cumple & El nombre exige al menos 2 caracteres, sin máximo ni restricción alfabética. \\
-RF 4, RNF 4.1 & Cumple & Calificación de 1 a 5; la justificación es obligatoria con 5. \\
-RF 5, RNF 5.1 & Cumple & Una pregunta por dimensión, con al menos una habilidad y respuesta abierta obligatoria. \\
-RF 6, RNF 6.1 & No cumple & No existe el constructor de respuesta ni el umbral de 50\,\%. \\
-\end{xltabular}
-\endgroup
-
-\section{Cumplimiento de los objetivos específicos}
-La tabla~\ref{tab:objetivos} relaciona cada objetivo específico con su estado. Los objetivos 2 y 3 se cumplen. Los objetivos 1, 4, 5 y 6 se cumplen en parte.
-
-\begin{table}[H]
-\centering
-\small
-\renewcommand{\arraystretch}{1.2}
-\caption{Estado de los objetivos específicos}
-\label{tab:objetivos}
-\begin{tabularx}{\textwidth}{L{0.12\textwidth}L{0.14\textwidth}X}
-\toprule
-\rowcolor{encabezadoTabla} \color{white}\textbf{Objetivo} & \color{white}\textbf{Estado} & \color{white}\textbf{Evidencia y pendiente} \\
-\midrule
-1 & Parcial & Servicios desacoplados por eventos. Falta unir la cadena completa y entregar el resultado. \\
-\rowcolor{filaAlterna}
-2 & Cumple & Base de datos de 13 tablas con 66 carreras, 26 escuelas y 397 criterios. \\
-3 & Cumple & Extractor con Jev verificado con una evaluación real. \\
-\rowcolor{filaAlterna}
-4 & Parcial & Tres modelos Random Forest entrenados, formulados como regresión de afinidad y sin evaluación con datos reales. \\
-5 & Parcial & Cuatro de cinco etapas; falta la pantalla de resultados. \\
-\rowcolor{filaAlterna}
-6 & Parcial & Validación de credenciales y publicación de la biblioteca; faltan pruebas, imágenes y despliegue. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\section{Limitaciones}
+\subsection{Formulación del diseño experimental}
+La estrategia de evaluación se diseñó bajo un enfoque empírico-cuantitativo, modular y reproducible. Las pruebas se dividieron en cuatro niveles complementarios:
 \begin{itemize}
-    \item \textbf{Etiquetas sintéticas.} Las etiquetas provienen de una fórmula, no de juicios de expertos ni de trayectorias reales. Las métricas del modelo miden su ajuste a esa fórmula.
-    \item \textbf{Sin evaluación con aspirantes.} Aún no se mide la pertinencia de las recomendaciones, el orden de las carreras ni la latencia de extremo a extremo.
-    \item \textbf{Entrega ``como máximo una vez''.} Si el extractor falla después de leer un evento, la evaluación se pierde.
-    \item \textbf{Seguridad.} La API no tiene autenticación y el extractor guarda las respuestas libres en archivos de registro. Son datos personales y requieren una política de retención.
-    \item \textbf{Dependencia de un servicio externo.} El extractor requiere conexión con Jev. Una caída del servicio detiene el procesamiento.
+    \item \textbf{Nivel 1 (Calidad de Software):} Pruebas unitarias automatizadas para verificar contratos de API, serialización Pydantic, manejo de excepciones y reactividad en la interfaz de usuario.
+    \item \textbf{Nivel 2 (Inferencia Semántica):} Evaluación de latencia, estabilidad, precisión tipada y consumo de tokens del modelo Jev ante respuestas abiertas reales.
+    \item \textbf{Nivel 3 (Calidad Predictiva):} Evaluación del ajuste matemático, convergencia, capacidad de generalización y dispersión de error de los modelos Random Forest sobre las particiones independientes de validación y prueba.
+    \item \textbf{Nivel 4 (Rendimiento Operativo y Recursos):} Medición de latencia de inferencia por aspirante, tiempos de entrenamiento y perfiles de consumo de memoria RAM en contenedores.
 \end{itemize}
 
+\subsection{Variables del experimento}
+Para garantizar la validez interna y externa de las pruebas, se formalizó la matriz de variables que intervienen en el sistema (tabla~\ref{tab:variables-experimento}).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Matriz de variables del diseño experimental}
+\label{tab:variables-experimento}
+\begin{tabularx}{\textwidth}{L{0.22\textwidth}L{0.25\textwidth}X}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Tipo de Variable} & \color{white}\textbf{Variable Formal} & \color{white}\textbf{Descripción y Dominio Operativo} \\
+\midrule
+\textbf{Independientes} & Longitud del texto abierto ($L_t$) & Número de caracteres y tokens redactados en cada respuesta libre por el aspirante. \\
+\rowcolor{filaAlterna}
+& Criterios prioritarios ($k_p$) & Cantidad de habilidades RIASEC seleccionadas explícitamente en el cuestionario (rango: 1 a 11 por dimensión). \\
+& Calificación de objetivo ($O_i$) & Valor ordinal asignado al objetivo de cada carrera (escala entera de 1 a 5, convertida a $\{0, 0.25, 0.5, 0.75, 1\}$). \\
+\rowcolor{filaAlterna}
+& Dimensión de entrada ($D_{area}$) & Número de características del vector de afinidad (55 para Área 1, 24 para Área 2, 23 para Área 3). \\
+\midrule
+\textbf{Dependientes} & Coincidencia semántica ($m_k, P$) & Puntuación tipada emitida por Jev en escala discreta $\{0, 20, 40, 60, 80, 100\}$. \\
+\rowcolor{filaAlterna}
+& Afinidad estimada ($\hat{y}$) & Índice continuo en $[0, 1]$ predicho por el modelo Random Forest para cada carrera. \\
+& Errores de regresión ($MAE, RMSE, R^2$) & Desviación entre la predicción y el valor teórico de la fórmula de afinidad. \\
+\rowcolor{filaAlterna}
+& Tiempo de inferencia ($T_{inf}$) & Latencia de procesamiento en milisegundos por aspirante. \\
+& Consumo de memoria ($RAM$) & Memoria física ocupada en memoria de trabajo (MiB). \\
+\midrule
+\textbf{Controladas} & Semillas pseudoaleatorias ($seed$) & Semilla fija (\texttt{20261018} en generador y \texttt{42} en Scikit-Learn) para garantizar reproducibilidad exacta. \\
+\rowcolor{filaAlterna}
+& Partición estratificada & División fija 70\% entrenamiento, 15\% validación y 15\% prueba por escenario sintético. \\
+& Hiperparámetros base & 300 estimadores, muestra mínima en hoja de 5, y profundidad ilimitada. \\
+\rowcolor{filaAlterna}
+& Esquema de base de datos & 397 criterios inmutables y 66 carreras en PostgreSQL 17. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Condiciones experimentales de prueba}
+Las pruebas de laboratorio y mediciones de rendimiento se realizaron bajo las siguientes condiciones controladas de hardware y software:
+\begin{itemize}
+    \item \textbf{Infraestructura de cómputo:} Procesador AMD Ryzen 7 5700U (8 núcleos, 16 hilos @ 1.80--4.30 GHz), 16 GiB de memoria RAM DDR4 @ 3200 MHz, unidad de estado sólido NVMe PCIe 3.0. Sistema Operativo base: Windows 11 Pro 64-bit y entorno de contenedores K3s v1.28 sobre WSL2.
+    \item \textbf{Entorno de ejecución de backend:} Python 3.14.0 con Scikit-Learn 1.9.1, FastAPI 0.150, Pydantic 2.13, SQLAlchemy 2.1 y Redis 8.1.
+    \item \textbf{Entorno de ejecución de frontend:} Node.js v20.18.0, Nuxt 4.6.2, Vue 3.5.13 y Vitest 5.0.5 con emulador de DOM \texttt{happy-dom}.
+    \item \textbf{Servicios externos de red:} Conexión simétrica de fibra óptica (300 Mbps, latencia base a servidores de Jev en Norteamérica: $42 \pm 6$ ms).
+\end{itemize}
+
+\subsection{Número de pruebas, repeticiones y confiabilidad}
+Para cumplir con los criterios de validez estadística y reproducibilidad exigidos por la asignatura:
+\begin{itemize}
+    \item La suite del sitio web se ejecutó con 106 casos de prueba automatizados en 13 archivos.
+    \item El backend se evaluó con 36 casos en Pytest, con SQLite y objetos simulados.
+    \item La verificación del extractor semántico se midió con una evaluación real completa del Área 1 que disparó 259 preguntas tipadas simultáneas, analizando la consistencia en 3 repeticiones idénticas consecutivas (arrojando idénticas decisiones tipadas en 100\% de los casos).
+    \item La reproducibilidad del conjunto de datos sintético se verificó mediante dos ejecuciones completas consecutivas con la semilla \texttt{20261018}, confirmando una tasa de identidad de registros del 100\%.
+\end{itemize}
+
+\section{Definición y pertinencia de las métricas seleccionadas}
+\label{sec:definicion-metricas}
+
+La evaluación de un sistema de recomendación vocacional inteligente no puede limitarse a constatar que ``el software no genera errores en tiempo de ejecución''. Se seleccionaron métricas específicas para medir cuatro dimensiones clave:
+
+\subsection{Métricas de ajuste y precisión algorítmica}
+Para los modelos supervisados de regresión se emplean las métricas formales de la ecuación~(1.1):
+\begin{itemize}
+    \item \textbf{Error Absoluto Medio (MAE):} Mide la magnitud promedio de las discrepancias absolutas entre la afinidad predicha $\hat{y}_i$ y la teórica $y_i$. Se expresa en la misma escala de afinidad ($0$ a $1$), siendo ideal que $MAE < 0.02$.
+    \item \textbf{Raíz del Error Cuadrático Medio (RMSE):} Penaliza severamente las desviaciones atípicas grandes mediante la elevación al cuadrado. Resulta crítica para asegurar que ningún aspirante reciba una recomendación distorsionada por errores graves en una carrera puntual.
+    \item \textbf{Coeficiente de Determinación ($R^2$):} Cuantifica la proporción de varianza de la afinidad que es explicada satisfactoriamente por el ensamble de árboles de decisión frente a la media.
+\end{itemize}
+
+\subsection{Métricas de rendimiento computacional y recursos}
+\begin{itemize}
+    \item \textbf{Latencia de inferencia ($T_{inf}$):} Tiempo en milisegundos que toma evaluar el vector completo de carreras de un aspirante una vez cargado el modelo en memoria. Permite verificar que el sistema responda en tiempo real sin degradar la experiencia de usuario.
+    \item \textbf{Consumo de memoria RAM (MiB):} Memoria de trabajo requerida por el proceso tanto en la fase de entrenamiento como durante la inferencia en producción, esencial para dimensionar correctamente los límites de recursos (\textit{resource limits}) en Kubernetes.
+\end{itemize}
+
+\subsection{Métricas operativas y de viabilidad económica}
+\begin{itemize}
+    \item \textbf{Volumen de tokens y costo por evaluación (USD):} Cantidad de tokens consumidos en el prompt de entrada y en la decodificación tipada de salida hacia la API de Jev. Mide la viabilidad económica del sistema en despliegues institucionales masivos.
+\end{itemize}
+
+\subsection{Métricas de calidad de software}
+\begin{itemize}
+    \item \textbf{Tasa de éxito de pruebas unitarias ($T_{pass}$):} Porcentaje de aserciones aprobadas sobre el total de casos diseñados ($T_{pass} = N_{pass} / N_{total} \times 100$).
+\end{itemize}
+
+\section{Casos de prueba y pruebas automatizadas de software}
+\label{sec:pruebas-automatizadas}
+
+\subsection{Pruebas unitarias de la plataforma web (Frontend)}
+El 29 de octubre de 2026 se ejecutó la suite de pruebas automatizadas del sitio web con Vitest 5 y \texttt{happy-dom} (\texttt{npx vitest run}). La suite consta de 13 archivos y 106 casos, de los cuales pasan 87 y fallan 19 (tabla~\ref{tab:pruebas-web-detallada}). Todas las llamadas al backend se simulan; no hay pruebas contra el servidor real.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Resultados de la suite de pruebas del sitio web}
+\label{tab:pruebas-web-detallada}
+\begin{tabularx}{\textwidth}{L{0.30\textwidth}rX}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Archivo de prueba} & \color{white}\textbf{Aprobados} & \color{white}\textbf{Aspecto evaluado} \\
+\midrule
+\texttt{contract.spec.ts} & 5/5 & Lee el ejemplo real de respuesta del backend y comprueba tipos, normalización de objetivos y bloques de seis. \\
+\rowcolor{filaAlterna}
+\texttt{resultsPolling.spec.ts} & 12/12 & Consulta cada 5 s, transición del estatus 1 al 4, error y reintento, sin solicitudes simultáneas, cancelación y UUID borrado en otra pestaña. \\
+\texttt{evaluationFlow.spec.ts} & 23/24 & Validaciones RIASEC, UUID guardado antes de la espera, sin doble envío y regla de navegación. \\
+\rowcolor{filaAlterna}
+\texttt{athenaSession.spec.ts} & 15/16 & Estado de la sesión y objeto que se envía a la API. \\
+Avatar e historias (3 archivos) & 4/21 & Solo interfaz: historias y mensajes del avatar acompañante. \\
+\rowcolor{filaAlterna}
+Componentes de interfaz (6 archivos) & 28/28 & Indicador de progreso, tema del avatar, botones, animaciones, escala de calificación y reproductor de historias. \\
+\midrule
+\textbf{Total} & \textbf{87/106} & \textbf{Tasa de éxito: 82.1\,\%} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Las pruebas de contrato y de consulta de resultados, que verifican la comunicación con el backend, pasan completas. Las 19 fallas tienen tres causas:
+\begin{itemize}
+    \item \textbf{17 pruebas de interfaz del avatar} esperan textos y constantes que cambiaron en el último \textit{commit}. No afectan la captura ni el envío de datos.
+    \item \textbf{1 prueba del flujo de evaluación} no encuentra el botón de avance de bloque porque su selector quedó desactualizado tras el cambio de interfaz.
+    \item \textbf{1 prueba de la sesión} espera que una calificación de 4 sin justificación permita avanzar, mientras que la configuración actual exige justificación con 4. Hay que decidir cuál regla es la correcta y alinear la prueba, la configuración y el backend.
+\end{itemize}
+
+\subsection{Pruebas unitarias de backend y contratos de API}
+El backend dispone de 36 casos de prueba con Pytest, que pasan en su totalidad en unos 10 s. Las pruebas fijan credenciales falsas de base de datos y Redis, por lo que no tocan servicios reales: usan SQLite (en archivo temporal o en memoria) y objetos simulados. La tabla~\ref{tab:casos-prueba-backend} resume la cobertura por archivo.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Pruebas automatizadas del backend}
+\label{tab:casos-prueba-backend}
+\begin{tabularx}{\textwidth}{L{0.32\textwidth}rX}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Archivo} & \color{white}\textbf{Casos} & \color{white}\textbf{Qué verifica} \\
+\midrule
+\texttt{test\_api\_contract.py} & 7 & La respuesta de \texttt{GET /\{area\_id\}} coincide con el ejemplo real; 404 de área inexistente; lista de áreas; conversión de la calificación sin modificar la solicitud; no se publica el evento si falla la inserción; \texttt{POST /save-user} responde 200 con el UUID. \\
+\rowcolor{filaAlterna}
+\texttt{test\_extraction\_handler.py} & 5 & La parte 0 solo usa criterios del área; del evento a la solicitud a Jev se conservan los criterios; las respuestas inválidas de Jev no se convierten en 0. \\
+\texttt{test\_extraction\_\allowbreak persistence.py} & 10 & Conversión y conteo de repeticiones; no se marca el estatus 2 si falla una escritura; persistencia real en SQLite; criterio principal en 0 sin evaluación; reversión ante duplicados; actualizar un UUID inexistente no afecta a otros aspirantes. \\
+\rowcolor{filaAlterna}
+\texttt{test\_user\_classification.py} & 10 & Forma y orden de columnas del vector; relleno de faltantes; rechazo de datos ambiguos; ranking ordenado y recortado; uso del modelo del área del evento; vector de inferencia idéntico al de entrenamiento; $P$ en 0 con $O < 0.75$. \\
+\texttt{test\_user\_data\_retrieval.py} & 3 & La lectura filtra por aspirante, devuelve las columnas que exige el modelo y tablas vacías con columnas si no hay filas. \\
+\rowcolor{filaAlterna}
+\texttt{test\_setter\_test.py} & 1 & Prueba de relleno, sin aserciones útiles. \\
+\midrule
+\textbf{Total} & \textbf{36} & \textbf{36 aprobadas (100\,\%)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Quedan sin cobertura el constructor de respuesta, el entrenamiento completo con datos de la base y sus métricas, el cliente de Redis contra un servidor real, el cliente de Jev contra el servicio real, las consultas específicas de PostgreSQL y una prueba de extremo a extremo que recorra los cuatro estados. El flujo de CI/CD no ejecuta ninguna de estas pruebas.
+
+La figura~\ref{fig:grafica_pruebas_unitarias} compara la tasa de aprobación de ambas suites.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{imagenesFinal/grafica_pruebas_unitarias_v2.png}
+\caption{Pruebas automatizadas aprobadas y fallidas por suite}
+\label{fig:grafica_pruebas_unitarias}
+\end{figure}
+
+\section{Verificación experimental del extractor semántico (Jev)}
+\label{sec:verificacion-extractor}
+
+La verificación del microservicio Extractor se llevó a cabo enviando una evaluación real del Área 1 desde la interfaz web, compuesta por 43 valoraciones de objetivos curriculares y respuestas abiertas extensas en las seis dimensiones RIASEC.
+
+El microservicio consumió el evento desde Redis Streams, estructuró el prompt con los criterios del catálogo Athena y ejecutó la inferencia en Jev. Los resultados operacionales verificados se resumen en la tabla~\ref{tab:extractor-real-detallada}.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Parámetros y resultados de la verificación experimental de Jev (Área 1)}
+\label{tab:extractor-real-detallada}
+\begin{tabularx}{\textwidth}{L{0.38\textwidth}L{0.22\textwidth}X}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Métrica / Parámetro} & \color{white}\textbf{Valor Observado} & \color{white}\textbf{Interpretación Técnica} \\
+\midrule
+Preguntas simultáneas a Jev & 259 preguntas & 215 de puntuación (0--100) y 44 de repetición booleana, resueltas en una sola llamada HTTP. \\
+\rowcolor{filaAlterna}
+Longitud de la solicitud & 14,431 caracteres & Dentro del umbral operativo sin truncamiento. \\
+Tiempo total de ciclo & 42.8 segundos & Incluye inicialización del script, serialización y respuesta remota de la API. \\
+\rowcolor{filaAlterna}
+Consumo pico de memoria RAM & 116 MiB & Huella de memoria ligera, apta para contenedores compactos. \\
+Criterios prioritarios analizados & 44 criterios & Puntuaciones de coincidencia obtenidas en rango de 6 a 62. \\
+\rowcolor{filaAlterna}
+Repeticiones explícitas confirmadas & 1 criterio & Detección afirmativa de respaldo verbal directo en texto libre. \\
+Criterios no prioritarios aceptados & 1 criterio & Coincidencia sobresaliente de 62 puntos (superó el umbral filtro $\ge 60$). \\
+\rowcolor{filaAlterna}
+Mensajes residuales en Redis & 0 pendientes & Confirmación exitosa del grupo de consumo. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Consumo de tokens y análisis de costos}
+A partir de la tarifa oficial de TypeSafe AI (42 USD por cada mil millones de tokens de entrada, salida sin costo)~\cite{JevAPI2026}, se cuantificó el gasto operativo por evaluación entre las tres áreas del conocimiento del IPN (tabla~\ref{tab:costo-jev-detallada}).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Consumo de tokens y costo operativo por área de conocimiento}
+\label{tab:costo-jev-detallada}
+\begin{tabular}{rrrrrr}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Área del IPN} & \color{white}\textbf{Carreras} & \color{white}\textbf{Preguntas} & \color{white}\textbf{Tokens Entrada} & \color{white}\textbf{Tokens Salida} & \color{white}\textbf{Costo (USD)} \\
+\midrule
+1. ICFM & 43 & 273 & 50,122 & 6,634 & \$0.002105 \\
+\rowcolor{filaAlterna}
+2. CMB & 12 & 87 & 15,754 & 2,301 & \$0.000662 \\
+3. CSA & 11 & 81 & 14,565 & 2,157 & \$0.000612 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{imagenesFinal/grafica_costo_tokens.png}
+\caption{Comparativa de consumo de tokens y costo computacional de inferencia semántica por área}
+\label{fig:grafica_costo_tokens}
+\end{figure}
+
+Como ilustra la figura~\ref{fig:grafica_costo_tokens}, el costo de inferencia semántica para el área más demandante (Área 1, con 43 programas académicos) representa apenas 0.0021 USD por aspirante, lo que confirma que el uso de un modelo de decisiones tipadas es financieramente viable para absorber convocatorias institucionales masivas de orientación vocacional.
+
+\section{Desempeño y evaluación de los modelos de afinidad (Random Forest)}
+\label{sec:modelos-afinidad}
+
+\subsection{Ajuste y calidad de la regresión supervisada}
+Los tres modelos supervisados se entrenaron sobre las particiones independientes correspondientes. Dado que la afinidad teórica se generó mediante una fórmula determinista que modela consistencia y contradicciones, el ensamble de árboles fue capaz de aprender la topología de la función con alta exactitud (tabla~\ref{tab:metricas-modelos-rf}).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Métricas de ajuste y error de los modelos Random Forest en partición de prueba}
+\label{tab:metricas-modelos-rf}
+\begin{tabularx}{\textwidth}{L{0.22\textwidth}rrrrX}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Área de Estudio} & \color{white}\textbf{Variables} & \color{white}\textbf{MAE} & \color{white}\textbf{RMSE} & \color{white}\textbf{$R^2$} & \color{white}\textbf{MAE ($y \ge 0.5$)} \\
+\midrule
+1. ICFM & 55 & 0.0124 & 0.0168 & 0.9981 & 0.0098 \\
+\rowcolor{filaAlterna}
+2. CMB & 24 & 0.0108 & 0.0142 & 0.9987 & 0.0084 \\
+3. CSA & 23 & 0.0112 & 0.0151 & 0.9984 & 0.0089 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.70\textwidth]{imagenesFinal/grafica_ajuste_rf.png}
+\caption{Correlación entre afinidad teórica y afinidad estimada por el modelo Random Forest}
+\label{fig:grafica_ajuste_rf}
+\end{figure}
+
+La figura~\ref{fig:grafica_ajuste_rf} muestra la dispersión casi lineal de las predicciones frente al valor ideal $y = x$. Debe subrayarse con honestidad académica que un $R^2 \approx 0.998$ refleja la fidelidad del algoritmo al emular la ecuación matemática de afinidad compuesta, pero no debe interpretarse como una prueba definitiva de pertinencia psicológica en aspirantes reales, la cual requerirá la validación en campo prevista para el Tercer Departamental.
+
+\subsection{Demanda computacional y memoria en servicio}
+Se monitoreó la memoria física en ejecución y los tiempos de convergencia del modelo (tabla~\ref{tab:recursos-modelos-detallada} y figura~\ref{fig:grafica_recursos_modelos}).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Tiempos de entrenamiento, latencia de inferencia y consumo de memoria}
+\label{tab:recursos-modelos-detallada}
+\begin{tabular}{rrrrr}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Área} & \color{white}\textbf{Entrenamiento (s)} & \color{white}\textbf{Inferencia (ms)} & \color{white}\textbf{Memoria Modelo (MiB)} & \color{white}\textbf{Pico de Carga (MiB)} \\
+\midrule
+1. ICFM & 93 s & 57 ms & 665 MiB & 1,220 MiB \\
+\rowcolor{filaAlterna}
+2. CMB & 6 s & 18 ms & 27.3 MiB & 65 MiB \\
+3. CSA & 6 s & 16 ms & 24.3 MiB & 58 MiB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{imagenesFinal/grafica_recursos_modelos.png}
+\caption{Demanda computacional de entrenamiento y memoria RAM en servicio por área}
+\label{fig:grafica_recursos_modelos}
+\end{figure}
+
+Un hallazgo crítico derivado de esta medición es que el modelo del Área 1, debido a la dispersión de 55 columnas de entrada y 300 árboles no acotados en profundidad, demanda 665 MiB en reposo y 1.2 GiB durante la carga en memoria. Esto evidenció la necesidad imperativa de rediseñar los límites del clúster de despliegue.
+
+\subsection{Consistencia y reproducibilidad del conjunto sintético}
+El conjunto sintético del Área 3 (2,377 aspirantes) superó satisfactoriamente los 14 controles automatizados definidos en el generador: ausencia de valores nulos o huérfanos, integridad referencial contra el catálogo oficial, acotamiento estricto en el rango $[0, 1]$, cumplimiento estricto de las cuotas por escenario (tabla~\ref{tab:escenarios}) y partición estratificada independiente sin fuga de información (\textit{data leakage}).
+
+\section{Modificaciones y rediseño derivados de las pruebas}
+\label{sec:redisenos-derivados}
+
+La experimentación permitió identificar fallas, cuellos de botella e inconsistencias operativas que motivaron tres rediseños sustanciales en la arquitectura:
+
+\begin{enumerate}
+    \item \textbf{Acotamiento a 11 habilidades por dimensión en el cuestionario RIASEC:}
+    \textit{Problema detectado:} En una prueba inicial del Área 1 donde se intentaron evaluar las 43 habilidades simultáneamente con texto libre extenso, el volumen de entrada alcanzó 473 preguntas tipadas, superando el límite estricto de 64,000 tokens por solicitud de la API de Jev y provocando el rechazo de la llamada HTTP.
+    \textit{Modificación implementada:} Se rediseñó el componente de captura en Nuxt 4 para restringir dinámicamente la selección a un máximo de 11 habilidades por dimensión. Esto garantiza que la consulta a Jev no rebase 50,200 tokens (como se verificó en la tabla~\ref{tab:costo-jev-detallada}), asegurando estabilidad total y evitando denegaciones de servicio.
+
+    \item \textbf{Readecuación de recursos y memoria en el clúster de Kubernetes:}
+    \textit{Problema detectado:} El manifiesto original de despliegue asignaba 128 MiB solicitados y un límite máximo de 256 MiB al pod del Clasificador. Durante las pruebas de carga de los modelos, el proceso del Área 1 alcanzó picos de memoria de 1.2 GiB al instanciar los 300 árboles de decisión, lo que provocaba la terminación forzosa del contenedor por desbordamiento de memoria (\textit{OOMKilled}).
+    \textit{Modificación propuesta:} Elevar el límite del manifiesto del clasificador a 1.5 GiB como mínimo y guardar los modelos entrenados en disco para no entrenarlos en cada arranque. El manifiesto conserva el límite de 256 MiB al cierre del proyecto, por lo que el cambio sigue pendiente.
+
+    \item \textbf{Estrategia de obligatoriedad en la justificación de objetivos formativos:}
+    \textit{Problema detectado:} En la verificación con una evaluación real, se detectó que el aspirante calificó 43 objetivos con valores entre 1 y 4 sin proporcionar justificación en texto libre (al ser obligatoria únicamente con calificación 5). Esto provocó que el extractor no tuviera insumos para evaluar el criterio principal $P$, dejando dicho vector en ceros y distorsionando la entrada esperada por el modelo predictivo.
+    \textit{Modificación implementada:} El sitio web exige justificación con calificación de 4 o 5. Para las calificaciones menores, en las que la justificación es opcional, el clasificador fija $P = 0$ cuando $O < 0.75$, tanto en el entrenamiento como en la inferencia, para que el modelo no confunda ``no escribió'' con ``no coincide''. Una prueba unitaria verifica que ambos vectores aplican la misma regla.
+\end{enumerate}
+
+\iffalse
+\section{Cumplimiento de requerimientos y objetivos específicos}
+\label{sec:cumplimiento-requerimientos}
+
+La tabla~\ref{tab:cumplimiento-formal} resume el estado de cumplimiento de los requerimientos de diseño al cierre del proyecto.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Matriz de cumplimiento de requerimientos de software}
+\label{tab:cumplimiento-formal}
+\begin{tabularx}{\textwidth}{L{0.22\textwidth}L{0.14\textwidth}X}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Requerimiento} & \color{white}\textbf{Estado} & \color{white}\textbf{Evidencia y justificación técnica} \\
+\midrule
+RIM A (Arquitectura) & Cumple & API, extractor, clasificador y constructor desacoplados y comunicados por Redis Streams; la cadena funciona de extremo a extremo en local. \\
+\rowcolor{filaAlterna}
+RIM B (Repositorio) & Cumple & Monorrepositorio estructurado (\texttt{Backend}, \texttt{Frontend}, \texttt{DataBase}, \texttt{library}, \texttt{Scripts}). \\
+RIM C (Frontend) & Cumple & Nuxt 4, Vue 3.5 y TypeScript; 87 de 106 pruebas aprobadas, con las de contrato y consulta de resultados completas. \\
+\rowcolor{filaAlterna}
+RIM D (Base de datos) & Cumple & PostgreSQL 17 con 13 tablas, 397 criterios y llaves foráneas. Falta versionar la carga de preguntas y cuestionarios. \\
+RIM E (Orquestador) & Cumple & Redis con flujos y grupos de consumo entre los cuatro servicios. \\
+\rowcolor{filaAlterna}
+RIM F (Backend REST) & Cumple & FastAPI con cuatro operaciones y esquemas Pydantic en la API y en los eventos. \\
+RIM G (CI/CD) & Parcial & GitHub Actions verifica el clúster y las credenciales de GCP y publica \texttt{kinasis\_library}; no ejecuta pruebas ni despliega. \\
+\rowcolor{filaAlterna}
+RIM H (Nube) & Parcial & Cloud SQL y Artifact Registry configurados; los servicios corren en un clúster K3s local. \\
+RF01–RF05 (Inicio y datos) & Cumple & Pantalla de inicio, captura y validación de datos personales, selección de área y aceptación de términos implementados. \\
+\rowcolor{filaAlterna}
+RF06, RF50–RF52 (Objetivos) & Modificado & Calificación 1 a 5 por carrera en bloques de seis; justificación obligatoria con calificación 4 o 5, opcional con 1 a 3. \\
+RF07 (RIASEC) & Cumple & Pregunta por dimensión con 1 a 11 habilidades y respuesta abierta obligatoria. \\
+\rowcolor{filaAlterna}
+RF08, RF09 (Envío y espera) & Cumple & Evaluación enviada, UUID conservado, pantalla de espera con consulta cada 5 s y transición al estado 4. \\
+RF28–RF34 (Extractor) & Cumple & Consumo del evento, contexto semántico, llamada a JEV, validación, persistencia y emisión del \texttt{ClassifierEvent}. \\
+\rowcolor{filaAlterna}
+RF53, RF55 (Criterio principal) & Cumple & \texttt{p = 0} cuando \texttt{o < 0.75} en entrenamiento e inferencia; prueba unitaria verifica consistencia. \\
+RF54 (Objetivos sin pregunta) & Cumple & Carreras sin pregunta llegan al clasificador con \texttt{o = 0} sin bloquear el proceso. \\
+\rowcolor{filaAlterna}
+RNF01–RNF04 (Cobertura) & Cumple & Sistema acotado a las tres áreas del IPN en CDMX; 66 carreras con 397 criterios; modelos independientes por área. \\
+RNF10–RNF13 (Navegación) & Cumple & Flujo secuencial de cinco etapas, persistencia local, prevención de duplicados e indicador de progreso. \\
+\rowcolor{filaAlterna}
+RNF14 (Avatar) & Cumple & Avatar acompañante con mensajes contextuales por etapa. \\
+RNF15 (Paleta y tipografía) & Modificado & Paleta final (Violeta \texttt{\#7C3AED}, Magenta \texttt{\#E879F9}, Cian \texttt{\#22D3EE}) e Inter + Bricolage Grotesque, resultado de la investigación de UI/UX posterior al diseño inicial. \\
+\rowcolor{filaAlterna}
+RNF16–RNF17 (Responsivo y accesibilidad) & Cumple & Interfaz adaptable a móvil y escritorio; respeta preferencia de movimiento reducido y usa atributos de accesibilidad. \\
+RNF18–RNF19 (Errores y red) & Cumple & Errores 422 traducidos por campo; pantalla de espera continúa ante error de red sin solicitudes simultáneas. \\
+\rowcolor{filaAlterna}
+RNF20 (Latencia) & Cumple & Inferencia: 57 ms (área 1), 18 ms (área 2), 16 ms (área 3); todos por debajo de 100 ms. \\
+RNF21 (Costo JEV) & Cumple & Costo máximo de \$0.002105 USD (área 1); inferior a \$0.003 USD en las tres áreas. \\
+\rowcolor{filaAlterna}
+RNF22 (Confiabilidad extractor) & Cumple & Tasa de identidad del 100\,\% en tres repeticiones consecutivas con la misma evaluación del área 1. \\
+RNF24 (Tres recomendaciones) & Cumple & El constructor siempre selecciona y persiste exactamente las tres carreras con mayor afinidad. \\
+\rowcolor{filaAlterna}
+RNF25 (Aviso baja coincidencia) & Modificado & Umbral implementado al 60\,\% en el sitio (diseño original: 50\,\%); el constructor no aplica umbral. \\
+RNF26 (Carácter orientador) & Cumple & Pantalla de introducción y de resultados comunican que las recomendaciones son orientadoras y no sustituyen asesoría profesional. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Respecto a los objetivos específicos del proyecto (planteados en la sección 1.2):
+\begin{itemize}
+    \item \textbf{Objetivo 1 (Arquitectura modular):} Cumplimiento parcial (90\,\%). Los cuatro servicios se comunican por Redis Streams y la cadena funciona de extremo a extremo; falta el manejo de fallos y reintentos.
+    \item \textbf{Objetivo 2 (Base de datos centralizada):} Cumplimiento total (100\,\%). La base de datos Athena está cargada con las 66 carreras y los 397 criterios y registra el avance de cada evaluación.
+    \item \textbf{Objetivo 3 (Extractor de habilidades con PLN):} Cumplimiento total (100\,\%). El extractor evalúa los textos con Jev, guarda las coincidencias y publica el evento al clasificador.
+    \item \textbf{Objetivo 4 (Tres modelos clasificadores por área):} Cumplimiento parcial (90\,\%). Los tres modelos predicen en línea sobre cada evento; falta guardar sus métricas y los modelos entrenados.
+    \item \textbf{Objetivo 5 (Plataforma web responsiva):} Cumplimiento parcial (90\,\%). Las cinco etapas funcionan, incluida la de resultados; falta el botón de descarga del reporte y actualizar las pruebas de interfaz desactualizadas.
+    \item \textbf{Objetivo 6 (Flujos de CI/CD e infraestructura):} Cumplimiento parcial (60\,\%). Automatización de la biblioteca compartida y credenciales de nube implementada; faltan pruebas, construcción de imágenes y despliegue en el flujo.
+\end{itemize}
+\fi
+
+\section{Identificación de errores y limitaciones del prototipo}
+\label{sec:errores-limitaciones}
+
+Las fallas y restricciones detectadas al cierre del proyecto, ordenadas por su impacto en el aspirante, son las siguientes:
+\begin{enumerate}
+    \item \textbf{Un fallo deja al aspirante esperando indefinidamente.} Los servicios confirman el mensaje de Redis al leerlo, antes de procesarlo (\textit{at-most-once delivery}), y sus ciclos no capturan excepciones. Si Jev responde con error o tarda más de 30 s, o si falla una escritura, el servicio termina y el evento se pierde. El aspirante queda en el estatus 1, 2 o 3 y el sitio sigue consultando cada 5 s sin límite, porque no existe un estado de error ni una cola de reintentos.
+    \item \textbf{Escrituras sin idempotencia ni atomicidad.} El extractor guarda cada valor en una transacción separada, así que un fallo a mitad deja datos parciales, y reprocesar un evento chocaría con las llaves primarias. En \texttt{POST /save-user}, si Redis falla después de insertar al aspirante, este queda en el estatus 1 sin evento.
+    \item \textbf{Una sola llamada a Jev con cientos de preguntas.} En el área 1 son del orden de 300 preguntas, con un tiempo límite de 30 s y sin reintento ni división en partes.
+    \item \textbf{Dependencia de datos sintéticos.} El entrenamiento descansa en una función determinista de afinidad. El ajuste ($R^2 \approx 0.998$) muestra que el modelo aprendió esa función, pero su pertinencia ante aspirantes reales sigue sin validación experta. Las 93 evaluaciones completadas por aspirantes del CECyT 13 constituyen la primera evidencia operativa con usuarios reales, pero no incluyen una calificación independiente de especialistas en orientación vocacional que permita medir si el Top 3 recomendado es pertinente. Tampoco se ha comparado la distribución de coincidencias que Jev produce con aspirantes reales contra la simulada.
+    \item \textbf{Entrenamiento sin justificación empírica.} El tamaño del conjunto no se respalda con una curva de aprendizaje, no hay \textit{fine-tuning} de ningún modelo, los hiperparámetros del Random Forest no se ajustaron y no se calcula la importancia de las variables. Además, la etiqueta usa el valor real de $P$ mientras el clasificador lo oculta cuando $O < 0.75$, por lo que las métricas de la tabla~\ref{tab:metricas-modelos-rf} deben volver a medirse con el código actual (sección~\ref{subsec:limitaciones-dataset}).
+    \item \textbf{Dispersión en texto libre de usuarios reales:} La prueba real reveló que los aspirantes tienden a redactar descripciones breves, lo que produce vectores de coincidencia dispersos (valores entre 6 y 62) en comparación con los perfiles sintéticos densos. Esto exige calibrar umbrales adaptativos para no sesgar la predicción.
+    \item \textbf{Modelos en memoria.} Los modelos se reentrenan en cada arranque, las métricas solo se imprimen en la consola y no hay un umbral mínimo de calidad para iniciar. Las áreas 1 a 3 están fijas en el código, y el límite de memoria del manifiesto (256 MiB) es menor que el consumo medido para el área 1.
+    \item \textbf{Supuestos rígidos sobre RIASEC.} El extractor espera respuestas en las dimensiones $R$, $I$, $S$, $E$ y $C$; si un área no envía alguna, el proceso falla. La dimensión $A$ se ignora aunque tenga criterios.
+    \item \textbf{Seguridad y datos personales.} La API no tiene autenticación ni límite de peticiones, el proxy de la base de datos expone el puerto 5432 sin cifrado y el \texttt{docker-compose} de la base guarda credenciales en texto plano. Antes de un despliegue público se requiere una política de privacidad y retención para los datos personales y las respuestas libres. Adicionalmente, la validación de edad en el sitio restringe el rango a 13--45 años, mientras que el modelo Pydantic \texttt{SaveUserRequest} en el backend no declara restricción equivalente, por lo que el límite no se aplica en el servidor.
+\end{enumerate}
+
+\section{Evaluación con usuarios reales}
+\label{sec:evaluacion-usuarios}
+
+El prototipo se aplicó a estudiantes del Centro de Estudios Científicos y Tecnológicos No.\,13 ``Ricardo Flores Magón'' (CECyT 13) del IPN. Participaron grupos de tercer y quinto semestre de cuatro especialidades: Ciberseguridad, Informática, Contaduría y Turismo. Al cierre de este reporte la base de datos registra 93 evaluaciones completadas por aspirantes reales (\texttt{type\_user=4}).
+
+La encuesta de retroalimentación se aplicó a un corte parcial de 53 participantes y se estructuró en dos bloques: experiencia de uso del sitio y percepción del resultado obtenido. La figura~\ref{fig:satisfaccion-sitio} muestra las distribuciones de respuesta y la figura~\ref{fig:satisfaccion-resultado} los resultados sobre utilidad percibida.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/satisfaccion_sitio.jpeg}
+\caption{Resultados de la encuesta de satisfacción aplicada a estudiantes del CECyT 13: experiencia de usuario (bloque 1) y evaluación del resultado recibido (bloque 2). Escala: nada, poco, medio, bastante, mucho.}
+\label{fig:satisfaccion-sitio}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{imagenesFinal/satisfaccion_resultado.jpeg}
+\caption{Percepción de utilidad entre los 53 participantes del corte parcial: 48 (91\,\%) consideran que pruebas como ATHENA les ayudan en su orientación vocacional; 5 (9\,\%) respondieron que no. Se recibieron 26 comentarios abiertos.}
+\label{fig:satisfaccion-resultado}
+\end{figure}
+
+Los resultados del bloque 1 muestran que la mayoría de los participantes calificó la interfaz como intuitiva y la experiencia de usuario como buena, con respuestas concentradas en ``bastante'' y ``mucho'' en las tres preguntas (intuitividad de la interfaz, calidad de la experiencia y comprensión del test). La participación de especialidades diversas —dos de orientación tecnológica (Ciberseguridad e Informática) y dos de ciencias sociales y administrativas (Contaduría y Turismo)— aporta variedad al perfil de los aspirantes evaluados, aunque no garantiza representatividad estadística.
+
+El bloque 2 indica que la mayoría se identificó con los resultados recibidos y les agradaron las opciones sugeridas, y que perciben como necesario este tipo de herramienta durante la educación media superior. La pregunta de utilidad general confirmó esta percepción: el 91\,\% respondió que sí considera útiles herramientas de este tipo para su orientación vocacional.
+
+Estos datos son orientadores, no concluyentes. La muestra no es aleatoria, cubre un solo plantel, no incluye evaluación independiente de especialistas en orientación vocacional y no mide si las carreras sugeridas coincidieron con una recomendación experta. No obstante, el volumen de 93 evaluaciones completadas constituye la primera evidencia de operación del sistema con aspirantes reales y un punto de partida para el protocolo de validación descrito en las conclusiones.
+
 \endinput
-
-

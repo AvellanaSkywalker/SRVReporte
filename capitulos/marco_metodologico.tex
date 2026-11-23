@@ -2,21 +2,23 @@
 Este capítulo describe cómo se organizó el proyecto y con qué tecnologías se construyó. Presenta la planeación por bloques de trabajo, las tecnologías utilizadas y la comparación de alternativas que sustenta cada elección.
 
 \section{Gestión del proyecto}
-El proyecto se organizó con Kanban, que permite conocer el estado de cada tarea, controlar el avance y distribuir el trabajo entre los integrantes. Se complementó con prácticas ágiles de Scrum para entregar el desarrollo de forma incremental.
+La organización del proyecto permitió establecer qué trabajo debía realizarse, quién lo atendía y cuándo debía completarse. Para ello se utilizó un tablero con tareas clasificadas por estado: pendientes, en proceso y terminadas. Este método permitió visualizar el avance y evitar que varias actividades quedaran inconclusas al mismo tiempo.
 
-\textbf{Bloques de trabajo:} 
+El trabajo se realizó por etapas. Al finalizar una etapa, se revisaban los avances y se incorporaban las correcciones necesarias antes de continuar con la siguiente. De esta forma, el proyecto se desarrolló de manera ordenada y se verificó con frecuencia si la construcción coincidía con los objetivos planteados.
+
+\textbf{Bloques de trabajo:}
 \begin{itemize}
-    \item \textbf{Definición del proyecto:} establece las bases de los requerimientos.
-    \item \textbf{Análisis, diseño y arquitectura:} especifica los requerimientos y la solución técnica.
-    \item \textbf{Desarrollo e implementación:} construye e integra los componentes.
-    \item \textbf{Pruebas y resultados:} evalúa los componentes del sistema.
+    \item \textbf{Definición del proyecto:} se identificó el problema, el propósito del sistema y las personas a las que estaría dirigido.
+    \item \textbf{Análisis y diseño:} se acordó qué debía hacer el sistema y cómo debía organizarse su información.
+    \item \textbf{Desarrollo e implementación:} se construyeron las páginas, los módulos de procesamiento y la base de datos.
+    \item \textbf{Pruebas y resultados:} se comprobó el funcionamiento de cada parte y del sistema completo.
 \end{itemize}
 
 \begin{table}[ht] 
 \centering 
 \small
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.2}
 \caption{Planeación de bloques de trabajo del proyecto} 
 \label{tab:planeacion} 
 \begin{tabularx}{\textwidth}{%
@@ -25,19 +27,21 @@ El proyecto se organizó con Kanban, que permite conocer el estado de cada tarea
     >{\raggedright\arraybackslash}X
 }
     \toprule 
-    \textbf{Bloque de trabajo} & 
-    \textbf{Periodo programado} & 
-    \textbf{Actividades principales} \\ 
+    \rowcolor{encabezadoTabla} \color{white}\textbf{Bloque de trabajo} & 
+    \color{white}\textbf{Periodo programado} & 
+    \color{white}\textbf{Actividades principales} \\ 
     \midrule 
     Definición del proyecto & 
     8 al 12 de septiembre & 
     Delimitación del problema, definición de objetivos, identificación de la población destinataria, establecimiento del alcance y determinación de necesidades generales. \\ 
+    \rowcolor{filaAlterna}
     Análisis, diseño y arquitectura & 
     13 al 26 de septiembre & 
     Especificación de requerimientos, diseño de interfaces y estructuras de datos, definición de servicios, contratos de comunicación y procedimientos de análisis. \\ 
     Desarrollo e implementación & 
     27 de septiembre al 19 de octubre & 
     Extracción de criterios curriculares, generación del conjunto sintético, desarrollo del extractor con Jev, entrenamiento de los modelos de afinidad, construcción de la plataforma web y configuración del despliegue. \\
+    \rowcolor{filaAlterna}
     Pruebas y resultados & 
     20 al 31 de octubre & 
     Ejecución de pruebas, evaluación de modelos y recomendaciones, corrección de incidencias y análisis de resultados. \\ 
@@ -57,18 +61,7 @@ La planeación fija el cierre del sistema el 31 de octubre y su entrega el 1 de 
 \rowcolor{encabezadoTabla} \color{white}\textbf{Tecnología} & \color{white}\textbf{Descripción técnica} & \color{white}\textbf{Justificación y rol en el proyecto} \\
 \midrule
 \endfirsthead
-\multicolumn{3}{c}{
-\tablename\ \thetable: Tecnologías utilizadas en el desarrollo del proyecto \textit{(continuación)}
-}\\
-\toprule
-\rowcolor{encabezadoTabla} \color{white}\textbf{Tecnología} & \color{white}\textbf{Descripción técnica} & \color{white}\textbf{Justificación y rol en el proyecto} \\
-\midrule
 \endhead
-\midrule
-\multicolumn{3}{r}{
-\textit{Continúa en la siguiente página}
-}\\
-\endfoot
 \bottomrule
 \endlastfoot
 \textbf{PostgreSQL} & Sistema gestor de bases de datos relacional de código abierto, conocido por su fiabilidad, integridad de datos y extensibilidad. & Mantiene la integridad de los datos mediante llaves foráneas y transacciones. Aloja el catálogo de carreras, los criterios y los datos de entrenamiento (versión 17 en desarrollo). \\
@@ -94,7 +87,9 @@ La planeación fija el cierre del sistema el 31 de octubre y su entrega el 1 de 
 \textbf{Docker} & Plataforma utilizada para empaquetar aplicaciones y sus dependencias en contenedores ligeros y portátiles. & Garantiza la estandarización del entorno. Al empaquetar cada microservicio, permite que funcione de manera consistente tanto durante el desarrollo como en el despliegue dentro de un clúster de Kubernetes. \\
 \textbf{Google Cloud} & Plataforma de computación en la nube que proporciona infraestructura escalable, ejecución administrada de contenedores, redes seguras y almacenamiento de alta disponibilidad. & Proporciona la infraestructura de nube: Cloud SQL para la base de datos, Artifact Registry para las imágenes y, en el diseño objetivo, Kubernetes Engine y Memorystore para los servicios. \\
 \rowcolor{filaAlterna}
-\textbf{Gemini 2.5 Pro} & Modelo de lenguaje de Google con salida estructurada en JSON. & Extrajo los criterios de las 66 carreras a partir de sus documentos. Se usó una sola vez, como herramienta de preparación de datos. \\
+\textbf{Gemini 4 Argon} & Modelo de razonamiento de Google con salida estructurada en JSON (\texttt{gemini-4-argon}). & Extrajo los criterios de las 66 carreras a partir de sus documentos, en comparación cruzada con GPT-6 Astra. Se usó una sola vez, como herramienta de preparación de datos. \\
+\rowcolor{filaAlterna}
+\textbf{GPT-6 Astra} & Modelo de razonamiento de OpenAI (\texttt{gpt-6-astra}). & Ejecutó el mismo prompt de extracción de criterios en paralelo con Gemini 4 Argon para verificar consistencia de resultados. Se usó una sola vez, como herramienta de preparación de datos. \\
 \textbf{scikit-learn} & Biblioteca de aprendizaje automático de Python. & Entrena los modelos Random Forest y calcula las métricas de validación. \\
 \end{longtable}
 

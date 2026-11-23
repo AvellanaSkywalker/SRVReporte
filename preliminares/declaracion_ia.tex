@@ -1,0 +1,40 @@
+\chapter*{Declaración de uso de herramientas de Inteligencia Artificial}
+\addcontentsline{toc}{chapter}{Declaración de uso de herramientas de Inteligencia Artificial}
+
+En cumplimiento estricto con los criterios de evaluación y lineamientos académicos de la unidad de aprendizaje, se declara formalmente y con plena transparencia la utilización de herramientas basadas en Inteligencia Artificial durante la ejecución y desarrollo del presente proyecto:
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Herramientas utilizadas:}
+    \begin{itemize}
+        \item \textbf{Gemini 4 Argon (Google DeepMind):} Modelo de razonamiento con capacidad de procesamiento semántico multimodal y generación estructurada de datos en formato JSON.
+        \item \textbf{GPT-6 Astra (OpenAI):} Modelo de razonamiento utilizado en paralelo con Gemini 4 Argon para verificar la consistencia de los criterios extraídos mediante comparación cruzada.
+        \item \textbf{Jev (TypeSafe AI):} Modelo de inteligencia artificial especializado en decisiones tipadas (\textit{System 1 Decision Model}), diseñado para evaluar entradas de texto y devolver clasificaciones estructuradas con probabilidades calibradas en milisegundos, sin generar texto libre.
+    \end{itemize}
+
+    \item \textbf{Actividad para la cual fueron utilizadas:}
+    \begin{itemize}
+        \item \textit{Gemini 4 Argon y GPT-6 Astra:} Extracción y formalización de criterios de ingreso y egreso a partir de los documentos curriculares oficiales en formato PDF de las 66 carreras del Instituto Politécnico Nacional impartidas en la Ciudad de México, bajo las seis dimensiones del modelo tipológico RIASEC. Los resultados de ambos modelos se compararon criterio a criterio antes de cargar el catálogo a la base de datos.
+        \item \textit{Jev:} Inferencia semántica en tiempo de ejecución dentro del microservicio Extractor, encargada de contrastar las respuestas abiertas redactadas en lenguaje natural por los aspirantes contra el repositorio formal de criterios de las carreras, cuantificando niveles de respaldo numérico (escalas de 0 a 100) y detección de menciones explícitas.
+    \end{itemize}
+
+    \item \textbf{Alcance de su intervención:}
+    \begin{itemize}
+        \item \textit{Gemini 4 Argon y GPT-6 Astra:} Intervención acotada estrictamente a la fase fuera de línea (\textit{offline}) de construcción y estructuración del catálogo de la base de datos Athena. No forman parte del flujo interactivo ni de la toma de decisiones en tiempo real del sistema de recomendación.
+        \item \textit{Jev:} Intervención restringida a la evaluación determinista de preguntas tipadas (puntuaciones de coincidencia y valores booleanos sí/no). El modelo no sintetiza recomendaciones textuales ni genera juicios valorativos abiertos, fungiendo exclusivamente como un extractor de características intermedias para alimentar el modelo predictivo.
+    \end{itemize}
+
+    \item \textbf{Contribución original de los integrantes:}
+    \begin{itemize}
+        \item Diseño, modelado e implementación de la arquitectura distribuida de microservicios orientada a eventos con FastAPI, Redis Streams y Docker.
+        \item Modelado conceptual, lógico y físico de la base de datos relacional Athena (13 tablas normalizadas) y desarrollo de scripts idempotentes de ingestión y validación.
+        \item Definición metodológica de las directrices de mapeo RIASEC, validadas y supervisadas colegiadamente con la especialista en psicología Lic. Paola Alejandra Luna Cabrera mediante un esquema iterativo \textit{Human-in-the-Loop}.
+        \item Formulación matemática del índice de afinidad relativa y desarrollo del generador de aspirantes sintéticos con 8 escenarios estocásticos y 14 controles de consistencia interna y reproducibilidad.
+        \item Configuración, entrenamiento, evaluación y ajuste de los modelos clasificadores supervisados mediante ensambles de \textit{Random Forest} con Scikit-Learn.
+        \item Diseño responsivo de interfaces y experiencia de usuario (UI/UX) y programación de la plataforma web en Vue 3 y Nuxt 4.
+        \item Redacción íntegra, análisis crítico de resultados, interpretación cuantitativa y defensa técnica de todo el contenido documental presentado.
+    \end{itemize}
+\end{enumerate}
+
+Los integrantes del equipo asumen la autoría intelectual, responsabilidad académica y verificación rigurosa de la exactitud, validez y pertinencia de todos los datos y modelos descritos en esta memoria técnica.
+
+\endinput

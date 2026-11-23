@@ -1,32 +1,81 @@
 ﻿\chapter{Desarrollo del sistema}
-Este capítulo describe cómo se construyó cada componente del diseño: la base de conocimiento, el conjunto de entrenamiento, los servicios, el sitio web y la infraestructura. También indica qué partes quedaron implementadas y cuáles siguen pendientes. Las cifras provienen del repositorio del proyecto (rama \texttt{test/jev}, 24 de octubre de 2026).
-
-\section{Alcance de la implementación}
-La tabla~\ref{tab:estado-impl} resume el estado de cada componente. El extractor, el modelo de afinidad, la base de datos y el cuestionario web están implementados. La cadena de eventos no está unida de extremo a extremo: el extractor no publica aún el \texttt{ClassifierEvent}, el clasificador no genera predicciones en línea, el constructor de respuesta no existe y el sitio no muestra resultados.
+Este capítulo describe cómo se construyó cada componente del diseño: la base de conocimiento, el conjunto de entrenamiento, los servicios, el sitio web y la infraestructura. También indica qué partes quedaron implementadas, en qué se apartan del diseño y qué sigue pendiente. Las cifras provienen del repositorio del proyecto (rama \texttt{devel}, \textit{commit} \texttt{1e4645a}, 29 de octubre de 2026).
 
 \begin{table}[H]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
-\caption{Estado de implementación por componente}
+\caption{Resumen de los componentes del desarrollo}
 \label{tab:estado-impl}
-\begin{tabularx}{\textwidth}{L{0.22\textwidth}L{0.17\textwidth}X}
+\begin{tabularx}{\textwidth}{L{0.24\textwidth}X}
 \toprule
-\rowcolor{encabezadoTabla} \color{white}\textbf{Componente} & \color{white}\textbf{Estado} & \color{white}\textbf{Detalle} \\
+\rowcolor{encabezadoTabla} \color{white}\textbf{Componente} & \color{white}\textbf{Descripción} \\
 \midrule
-Base de datos Athena & Implementado & 13 tablas, 3 áreas, 66 carreras, 26 escuelas y 397 criterios. \\
+Base de datos Athena & 13 tablas, 3 áreas, 66 carreras, 26 escuelas y 397 criterios. La carga de preguntas y cuestionarios no está versionada. \\
 \rowcolor{filaAlterna}
-Extracción de criterios & Implementado & Pipeline con Gemini 2.5 Pro y carga validada a PostgreSQL. \\
-Conjunto de entrenamiento & Implementado & Generador sintético con 14 controles; salida guardada del área 3. \\
+Extracción de criterios & Pipeline con Gemini 4 Argon y GPT-6 Astra (comparación cruzada) y carga validada a PostgreSQL. \\
+Conjunto de entrenamiento & Generador sintético con 14 controles; salida guardada del área 3. Las tres áreas tienen datos cargados en PostgreSQL (tabla~\ref{tab:dataset-postgres}). \\
 \rowcolor{filaAlterna}
-API & Parcial & Tres operaciones. No guarda al usuario ni consulta resultados. \\
-Extractor (Jev) & Implementado & Verificado con un evento real. No publica al clasificador. \\
+API & Cuatro operaciones. Registra al aspirante y consulta resultados. Sin autenticación. \\
+Extractor (Jev) & Evalúa los textos, guarda coincidencias y repeticiones y publica el \texttt{ClassifierEvent}. \\
 \rowcolor{filaAlterna}
-Modelos de afinidad & Parcial & Un Random Forest por área, entrenado al arrancar. Sin predicción en línea. \\
-Constructor de respuesta & Pendiente & Solo existen los esquemas de evento. \\
+Modelos de afinidad & Un Random Forest por área, entrenado al arrancar, con predicción en línea. Los modelos no se guardan en disco. \\
+Constructor de respuesta & Guarda las tres carreras con mayor afinidad y cierra el proceso. \\
 \rowcolor{filaAlterna}
-Sitio web & Parcial & Cuatro de cinco etapas; sin pantalla de resultados. \\
-CI/CD & Parcial & Valida credenciales y publica la biblioteca compartida. \\
+Sitio web & Cinco etapas, pantalla de espera con consulta periódica y pantalla de resultados. \\
+Manejo de fallos & Un error en un servicio detiene su proceso y el aspirante queda en espera. \\
+\rowcolor{filaAlterna}
+Despliegue & Imágenes Docker; solo existe el manifiesto del clasificador. \\
+CI/CD & Verifica el clúster y las credenciales y publica la biblioteca compartida. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Flujo de extremo a extremo}
+La tabla~\ref{tab:flujo-e2e} recorre una evaluación desde que el aspirante elige su área hasta que ve sus resultados. Cada servicio deja constancia de su avance en el campo \texttt{estatus\_id} de la tabla \texttt{usuarios} (tabla~\ref{tab:estatus}). El sitio usa ese campo para saber en qué etapa va el proceso.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Flujo de una evaluación de punta a punta}
+\label{tab:flujo-e2e}
+\begin{tabularx}{\textwidth}{c L{0.18\textwidth} L{0.32\textwidth} X}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{\#} & \color{white}\textbf{Paso} & \color{white}\textbf{Dónde} & \color{white}\textbf{Efecto en la base de datos} \\
+\midrule
+1 & Elegir área & \texttt{GET /get\_areas} & --- \\
+\rowcolor{filaAlterna}
+2 & Cargar cuestionario & \texttt{GET /\{area\_id\}}: objetivos y preguntas RIASEC con opciones & --- \\
+3 & Responder & Solo en el sitio; el avance se guarda en el navegador & --- \\
+\rowcolor{filaAlterna}
+4 & Enviar & \texttt{POST /save-user} devuelve el UUID y publica en \texttt{extractor\_stream} & \texttt{usuarios}, estatus 1 \\
+5 & Evaluar textos & Extractor $\rightarrow$ Jev (\texttt{/decisions}) & \texttt{puntaje\_objetivo}, \texttt{usuario\_criterio}, estatus 2 \\
+\rowcolor{filaAlterna}
+6 & Predecir afinidad & Clasificador, con el modelo del área en memoria & Estatus 3 \\
+7 & Guardar las tres mejores & Constructor & \texttt{resultados}, estatus 4 \\
+\rowcolor{filaAlterna}
+8 & Esperar y mostrar & El sitio consulta \texttt{GET /get-results/\{uuid\}} cada 5 s hasta el estatus 4 & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Estados de procesamiento del aspirante}
+\label{tab:estatus}
+\begin{tabularx}{0.85\textwidth}{c L{0.22\textwidth} X L{0.16\textwidth}}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Id} & \color{white}\textbf{Estado} & \color{white}\textbf{Significado} & \color{white}\textbf{Lo escribe} \\
+\midrule
+1 & Pendiente & Aspirante registrado y evento publicado & API \\
+\rowcolor{filaAlterna}
+2 & Extraído & Respuestas evaluadas y guardadas & Extractor \\
+3 & Clasificado & Afinidades calculadas & Clasificador \\
+\rowcolor{filaAlterna}
+4 & Completado & Tres mejores carreras en \texttt{resultados} & Constructor \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -34,7 +83,21 @@ CI/CD & Parcial & Valida credenciales y publica la biblioteca compartida. \\
 \section{Extracción e inserción de datos}
 
 \subsection{Corpus curricular y catálogo}
-El corpus se compone de 66 documentos PDF oficiales, uno por carrera de nivel superior del IPN en la Ciudad de México. Cada PDF se convirtió a Markdown con la herramienta \texttt{markitdown} para reducir el número de tokens enviados al modelo de lenguaje.
+El corpus se compone de 66 documentos PDF oficiales, uno por carrera de nivel superior del IPN en la Ciudad de México. La fuente primaria es el portal de oferta educativa del Instituto (\texttt{www.ipn.mx}), donde cada programa publica su objetivo formativo, perfil de ingreso y perfil de egreso (figura~\ref{fig:ipn-oferta-educativa}). Los documentos se organizaron en una carpeta de Google Drive y se proporcionaron a los modelos mediante recuperación aumentada por generación (RAG), de manera que la extracción se fundamentara en el contenido de las fuentes curriculares.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/Screenshot 2026-11-23 125448.png}
+\caption{Ejemplo de la página de oferta educativa del IPN: objetivo formativo y perfil de ingreso de Ingeniería en Computación (ESIME Culhuacán)}
+\label{fig:ipn-oferta-educativa}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/Screenshot 2026-11-23 125534.png}
+\caption{Perfil de egreso de Ingeniería en Computación en la página del IPN, fuente de los criterios de dimensiones RIASEC}
+\label{fig:ipn-perfil-egreso}
+\end{figure}
 
 El catálogo de áreas, carreras y escuelas se capturó en un libro de Excel y un script lo transformó en sentencias SQL. El resultado es el siguiente:
 \begin{itemize}
@@ -45,13 +108,51 @@ El catálogo de áreas, carreras y escuelas se capturó en un libro de Excel y u
 Cada carrera conserva su objetivo formativo completo, una versión resumida y una pregunta de objetivo, que es la que se presenta al aspirante.
 
 \subsection{Extracción de criterios con un modelo de lenguaje}
-Los criterios se extrajeron con Gemini 2.5 Pro (temperatura 0.2), procesando una carrera por llamada. El \textit{prompt} (anexo~\ref{anexo:extraccion}) exige exactamente un criterio por cada dimensión $R$, $I$, $S$, $E$ y $C$ y, como máximo, uno para $A$. Cada criterio es una habilidad con la forma ``verbo en infinitivo, objeto y contexto'' y un resumen corto. La extracción sigue tres etapas, en orden de prioridad:
-\begin{enumerate}
-    \item \textbf{Perfil:} se extrae del perfil de ingreso y egreso de la carrera. El esquema de respuesta admite un solo criterio por dimensión.
-    \item \textbf{Internet:} si falta una dimensión obligatoria, se busca evidencia en fuentes institucionales y se registra la fuente.
-    \item \textbf{Contingencia:} si aún falta, se usa una plantilla fija por dimensión, como ``Investigar temas de \{área\}''. Esta vía nunca genera la dimensión $A$.
-\end{enumerate}
-Se ejecutaron validaciones automáticas: un criterio por dimensión, resumen más corto que la descripción y consistencia entre cada criterio y su fuente. Los resultados quedan en la tabla~\ref{tab:criterios}. Además de los 331 criterios de perfil, cada carrera tiene un criterio principal que resume su habilidad central, lo que suma 397 criterios.
+
+La extracción de criterios siguió un proceso de dos modelos con comparación cruzada para verificar la consistencia de los resultados antes de cargar el catálogo a la base de datos.
+
+\subsubsection*{Diseño del prompt}
+
+Con la asesoría de la Licenciada en Psicología Paola Alejandra Luna Cabrera se diseñó un prompt único que especifica el rol del modelo (experto en psicología educativa y análisis curricular), las fuentes a analizar (perfil de ingreso y perfil de egreso de cada carrera), las reglas de cobertura RIASEC (exactamente un criterio por cada dimensión $R$, $I$, $S$, $E$ y $C$; opcionalmente uno para $A$), la jerarquía de fuentes (perfil, internet y contingencia) y el formato de salida (archivo Excel con tres hojas: \texttt{criterios}, \texttt{fuentes} y \texttt{cobertura\_riasec}). Cada criterio debía expresarse como ``verbo en infinitivo + objeto + contexto disciplinar'' y tener un resumen de no más de doce palabras. La participación de la Lic. Luna Cabrera permitió definir reglas psicométricas y criterios de revisión adecuados antes de ejecutar la extracción. El prompt completo se reproduce en el anexo~\ref{anexo:extraccion}.
+
+\subsubsection*{Ejecución en dos modelos}
+
+El prompt se ejecutó en dos modelos de inteligencia artificial distintos procesando una carrera por llamada:
+\begin{itemize}
+    \item \textbf{Gemini 4 Argon} (\texttt{gemini-4-argon}, Google DeepMind).
+    \item \textbf{GPT-6 Astra} (\texttt{gpt-6-astra}, OpenAI).
+\end{itemize}
+
+Ambos modelos recibieron el mismo prompt y los mismos documentos PDF. Las figuras~\ref{fig:criterios-modelo1} y~\ref{fig:criterios-modelo2} muestran una muestra de los resultados producidos por cada modelo para las primeras carreras del área 1.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/Screenshot 2026-10-14 122331.png}
+\caption{Muestra de criterios extraídos por el primer modelo (Gemini 4 Argon). Se observan múltiples criterios por dimensión en algunas carreras, antes de aplicar el filtro de selección.}
+\label{fig:criterios-modelo1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/Screenshot 2026-10-14 133742.png}
+\caption{Muestra de criterios extraídos por el segundo modelo (GPT-6 Astra), con una sola fila por dimensión y columna de origen explícita.}
+\label{fig:criterios-modelo2}
+\end{figure}
+
+\subsubsection*{Comparación y validación}
+
+Los resultados de ambos modelos se compararon para verificar que las competencias seleccionadas fueran semánticamente equivalentes en cada dimensión de cada carrera. Cuando los dos modelos coincidían en la dimensión asignada y el criterio era similar en contenido, el criterio se aceptaba directamente. Cuando diferían, se revisaba el texto del perfil original para determinar cuál clasificación era más fiel al documento. Una muestra de los criterios resultantes fue revisada por la asesora en psicología, Lic. Paola Alejandra Luna Cabrera, conforme al procedimiento del anexo~\ref{anexo:extraccion}. Si sus observaciones implicaban modificar la clasificación o el texto, se ajustaba el prompt y se repetía la extracción para las carreras afectadas; si no había observaciones, el proceso finalizaba.
+
+\subsubsection*{Resultado consolidado}
+
+El archivo Excel consolidado con las tres hojas (\texttt{criterios}, \texttt{fuentes} y \texttt{cobertura\_riasec}) se muestra en la figura~\ref{fig:criterios-final}. Los resultados quedan resumidos en la tabla~\ref{tab:criterios}. Además de los 331 criterios de perfil, cada carrera tiene un criterio principal que resume su habilidad central, lo que suma 397 criterios en total.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/finalcri.png}
+\caption{Vista del archivo Excel consolidado de criterios: hoja \texttt{criterios} con \texttt{carrera\_id}, \texttt{type\_id}, \texttt{riasec\_id}, descripción, resumen y origen; pestañas \texttt{fuentes} y \texttt{cobertura\_riasec} al pie.}
+\label{fig:criterios-final}
+\end{figure}
 
 \begin{table}[H]
 \centering
@@ -80,8 +181,20 @@ Cobertura RIASEC & 66 carreras & 64 completas con evidencia y 2 con contingencia
 \subsection{Carga a la base de datos}
 Un segundo script carga los criterios a PostgreSQL. Antes de insertar valida que haya 66 carreras, 331 criterios de perfil y 66 principales, que no haya claves duplicadas y que cada resumen quepa en 100 caracteres. La carga es idempotente: omite filas idénticas y aborta si encuentra un conflicto. Usa bloqueo de tabla y tiempos límite, y revierte ante cualquier error. Con la opción de confirmación desactivada solo valida, sin escribir.
 
+La base se crea con cuatro scripts versionados: uno crea la base \texttt{athena} con la configuración regional \texttt{es\_MX.UTF-8} y los otros crean las tablas, los catálogos y los datos de la oferta académica. Los criterios y los aspirantes sintéticos se cargan con los notebooks. No existe un script versionado que cargue las tablas \texttt{pregunta\_cuestionario} y \texttt{cuestionarios}, que la API necesita para entregar el cuestionario, por lo que una base nueva no puede reconstruirse solo con el repositorio. Además, el diagrama de entidades en DBML no coincide del todo con el SQL; por ejemplo, \texttt{cuestionarios} tiene una llave \texttt{cuestionario\_id} en el diagrama y una llave primaria compuesta en el SQL.
+
 \section{Conjunto de entrenamiento de modelos}
-Los aspirantes sintéticos se generan con un notebook que calcula la etiqueta con la fórmula del diseño. Sus parámetros son una semilla fija (20261018) y 3,000, 1,500 y 1,500 aspirantes base para las áreas 1, 2 y 3. La tabla~\ref{tab:escenarios} muestra los ocho escenarios y su cuota.
+El conjunto de entrenamiento se construyó con aspirantes sintéticos generados por un notebook. La fórmula que calcula la afinidad teórica se encuentra en la subsección «Datos de entrenamiento» del capítulo de diseño. Esa fórmula combina la calificación del objetivo (\textit{O}), la coincidencia con el criterio principal (\textit{P}) y las coincidencias y repeticiones en las dimensiones RIASEC (\textit{m\textsubscript{k}} y \textit{r\textsubscript{k}}) para producir la etiqueta \textit{y}.
+
+El conjunto no consiste en un único archivo tabular separado del sistema. Sus datos se distribuyen en las tablas \texttt{usuarios}, \texttt{puntaje\_objetivo}, \texttt{usuario\_criterio} y \texttt{resultados}. \texttt{usuarios} identifica al aspirante sintético y su partición; \texttt{puntaje\_objetivo} contiene la calificación de cada carrera; \texttt{usuario\_criterio} contiene las coincidencias y repeticiones por criterio; y \texttt{resultados} conserva el valor calculado de afinidad de cada par aspirante-carrera.
+
+Para entrenar los modelos, el notebook reúne estos valores y construye una fila por aspirante y carrera. Cada fila contiene el identificador de la carrera, la calificación \textit{O}, el criterio principal \textit{P}, cinco coincidencias \textit{m\textsubscript{k}}, cinco repeticiones \textit{r\textsubscript{k}} y la etiqueta \textit{y}. De forma simplificada, el contenido de una fila puede representarse como:
+\[
+(carrera,\; O,\; P,\; m_R,\; m_I,\; m_S,\; m_E,\; m_C,\;
+r_R,\; r_I,\; r_S,\; r_E,\; r_C,\; y).
+\]
+
+Los parámetros del generador son una semilla fija (20261018) y 3,000, 1,500 y 1,500 aspirantes base para las áreas 1, 2 y 3, respectivamente. La tabla~\ref{tab:escenarios} muestra los ocho escenarios y su cuota.
 
 \begin{table}[H]
 \centering
@@ -91,31 +204,63 @@ Los aspirantes sintéticos se generan con un notebook que calcula la etiqueta co
 \label{tab:escenarios}
 \begin{tabularx}{\textwidth}{L{0.14\textwidth}L{0.10\textwidth}X}
 \toprule
-\rowcolor{encabezadoTabla} \color{white}\textbf{Escenario} & \color{white}\textbf{Cuota} & \color{white}\textbf{Perfil simulado} \\
+\rowcolor{encabezadoTabla} \color{white}\textbf{Escenario} & \color{white}\textbf{Cuota} & \color{white}\textbf{Perfil simulado en la carrera foco} \\
 \midrule
-A1 & 10\,\% & Calificación máxima, criterio principal completo y cinco dimensiones completas. \\
+A1 & 10\,\% & $O = 1$, $P = 1$ y las cinco dimensiones completas. \\
 \rowcolor{filaAlterna}
-A2 & 15\,\% & Calificación alta y cuatro dimensiones completas. \\
-A3 & 15\,\% & Calificación media y coincidencias parciales. \\
+A2 & 15\,\% & $O \in \{0.75, 1\}$, $P$ entre 0.8 y 1, y cuatro dimensiones completas. \\
+A3 & 15\,\% & $O \in \{0.25, 0.5, 0.75\}$, $P$ entre 0.2 y 0.9, y coincidencias parciales (0.3 a 0.9) en las cinco dimensiones. \\
 \rowcolor{filaAlterna}
-A4 & 8\,\% & Calificación alta con poca evidencia (contradicción). \\
-A5 & 8\,\% & Calificación baja con mucha evidencia. \\
+A4 & 8\,\% & Contradicción: $O \in \{0.75, 1\}$ con $P$ entre 0 y 0.3 y a lo más dos dimensiones completas. \\
+A5 & 8\,\% & Contradicción inversa: $O \in \{0, 0.25\}$ con $P$ entre 0.75 y 1 y cuatro o cinco dimensiones completas. \\
 \rowcolor{filaAlterna}
-A6 & 15\,\% & Carrera foco más una o dos carreras extra, por similitud o al azar. \\
-A7 & 24\,\% & Afinidad general con distribución Beta(2, 4). \\
+A6 & 15\,\% & Perfil alto en la carrera foco y en una o dos carreras extra, elegidas por similitud o al azar. \\
+A7 & 24\,\% & Sin carrera foco: afinidad general con distribución Beta(2, 4) en todas las carreras. \\
 \rowcolor{filaAlterna}
-A8 & 5\,\% & Sin coincidencias. \\
+A8 & 5\,\% & Sin coincidencias: todos los valores en 0. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Las carreras que no son el foco del aspirante reciben una afinidad basada en su similitud con la carrera foco. La similitud se calcula con TF-IDF y coseno sobre los textos de los criterios.
+\subsection{Composición del dataset}
+Cada registro del conjunto es un par aspirante sintético $\times$ carrera. Por cada aspirante se genera una fila por carrera del área en \texttt{puntaje\_objetivo} y en \texttt{resultados}, y seis filas por carrera en \texttt{usuario\_criterio} (el criterio principal y uno por dimensión $R$, $I$, $S$, $E$ y $C$). La tabla~\ref{tab:composicion-dataset} describe los valores de cada registro y cómo se generan a partir de una afinidad latente $a \in [0, 1]$.
 
-Con solo estos escenarios, algunas carreras y rangos de $y$ quedan poco representados. Para corregirlo, el generador divide $y$ en 12 bandas (el valor 0, el valor 1 y diez intervalos intermedios) y agrega aspirantes dirigidos hasta cumplir mínimos por carrera: 100 registros en cada banda de $0.2$ a $1.0$ y 20 en cada extremo. El presupuesto adicional es de 150\,\% de los aspirantes base.
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Valores de cada registro del conjunto sintético}
+\label{tab:composicion-dataset}
+\begin{tabularx}{\textwidth}{L{0.13\textwidth}L{0.24\textwidth}X}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Valor} & \color{white}\textbf{Significado} & \color{white}\textbf{Cómo se genera} \\
+\midrule
+$O$ & Calificación del objetivo & $z = a + \mathcal{N}(0, 0.12)$, recortado a $[0, 1]$ y redondeado al múltiplo de 0.25 más cercano. \\
+\rowcolor{filaAlterna}
+$P$ & Coincidencia con el criterio principal & $\text{Beta}(1 + 8a,\ 1 + 8(1-a))$. \\
+$m_k$, $r_k$ & Coincidencia y repeticiones en la dimensión $k$ & Dimensión \textbf{completa} con probabilidad $a^{1.5} + \eta_k$, donde $\eta_k \sim \mathcal{N}(0, 0.1)$ es propio de cada aspirante: $m_k = 1$ y $r_k = \min(4,\ 1 + \text{Poisson}(0.6a))$. Si no, \textbf{parcial} con probabilidad $0.6a$: $m_k = 0.3 + 0.6\cdot\text{Beta}(1 + 8a,\ 1 + 8(1-a))$ y $r_k = \min(3,\ 1 + \text{Poisson}(0.3))$. Si no, $m_k = 0$ y $r_k = 0$. \\
+\rowcolor{filaAlterna}
+$y$ & Etiqueta (afinidad) & Se calcula con la fórmula del diseño a partir de $O$, $P$, $m_k$ y $r_k$, y se guarda en \texttt{resultados}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-Cada aspirante pertenece a una sola partición (70/15/15), definida al crearlo y estratificada por escenario. Un aspirante nunca se deriva de otro, así que no hay fuga entre particiones. El identificador de cada aspirante se deriva de su número con \texttt{uuid5}, lo que hace reproducible el conjunto.
+La afinidad latente $a$ de cada carrera depende del papel que tiene en el aspirante:
+\begin{itemize}
+    \item \textbf{Carrera foco} (escenarios A1 a A6): $a$ entre 0.85 y 1 (exactamente 1 en A1) y los valores de entrada fijados por el escenario (tabla~\ref{tab:escenarios}). La carrera foco rota entre todas las del área, de modo que cada carrera recibe casi el mismo número de aspirantes con foco.
+    \item \textbf{Carreras no foco:} $a = \max\bigl(\text{Beta}(1, 6),\ a_f \cdot \text{sim}(f, j)^2 + \mathcal{N}(0, 0.05)\bigr)$, donde $a_f$ es la afinidad de la carrera foco y $\text{sim}(f, j)$ es la similitud TF-IDF y coseno entre los textos de los criterios de ambas carreras. Así, las carreras parecidas a la foco reciben afinidades más altas.
+    \item \textbf{Escenario A7:} $a \sim \text{Beta}(2, 4)$ en todas las carreras. \textbf{Escenario A8:} todos los valores en 0.
+\end{itemize}
 
-Antes de cargar, el notebook ejecuta 14 controles: integridad del catálogo, 12 casos de prueba de la fórmula, claves únicas, ausencia de huérfanos, escalas válidas, etiquetas recalculadas, monotonía de la fórmula, cuotas, partición 70/15/15, mínimos por carrera y reproducibilidad. La carga usa \texttt{COPY} por lotes dentro de una transacción. La salida guardada corresponde al área 3 (tabla~\ref{tab:dataset-area3}) y todos los controles resultaron correctos.
+El conjunto se forma con dos lotes:
+\begin{enumerate}
+    \item \textbf{Lote base:} los aspirantes de los ocho escenarios, con las cuotas de la tabla~\ref{tab:escenarios}.
+    \item \textbf{Lote de cobertura:} con solo el lote base, algunas carreras y rangos de $y$ quedan poco representados. El generador divide $y$ en 12 bandas (el valor 0, el valor 1 y diez intervalos intermedios) y agrega aspirantes dirigidos, cada uno con hasta cuatro carreras objetivo, hasta que cada carrera tenga al menos 100 registros en cada banda de $0.2$ a $1.0$ y 20 en cada extremo. Para alcanzar una banda, sortea $a$ dentro de ella y repite hasta 200 veces hasta que la etiqueta caiga en la banda buscada. El tope de este lote es el 150\,\% de los aspirantes base.
+\end{enumerate}
+
+Cada aspirante pertenece a una sola partición (70/15/15), definida al crearlo: en el lote base se estratifica por escenario y en el de cobertura por bloques de 20. En la base de datos la partición se registra en el campo \texttt{type\_user}: 1 para entrenamiento, 2 para validación y 3 para prueba. Un aspirante nunca se deriva de otro, así que no hay fuga entre particiones. El identificador numérico se calcula como $\text{área}\cdot 1\,000\,000 + n$ (más 500,000 en el lote de cobertura) y el UUID se deriva de él con \texttt{uuid5}, lo que hace reproducible el conjunto. El criterio 297 se excluye en el área 2.
+
+Antes de cargar, el notebook ejecuta 14 controles: integridad del catálogo, 12 casos de prueba de la fórmula, claves únicas, ausencia de huérfanos, filas por aspirante, escalas válidas, etiquetas recalculadas, monotonía de la fórmula (10,000 pruebas aleatorias en las que subir $O$, $P$ o un $m_k$ nunca reduce $y$), cuotas y rotación de focos, partición 70/15/15, mínimos por carrera, dominios, rangos de identificadores y reproducibilidad por \textit{hash}. La carga usa \texttt{COPY} por lotes dentro de una transacción. La salida guardada del notebook corresponde al área 3 (tabla~\ref{tab:dataset-area3}): 1,500 aspirantes base y 877 de cobertura, de un tope de 2,250. Todos los controles resultaron correctos. No se conservan las salidas de registro del notebook para las áreas 1 y 2; sin embargo, una consulta directa a PostgreSQL confirmó que las tres áreas tienen datos cargados (tabla~\ref{tab:dataset-postgres}).
 
 \begin{table}[H]
 \centering
@@ -123,31 +268,67 @@ Antes de cargar, el notebook ejecuta 14 controles: integridad del catálogo, 12 
 \renewcommand{\arraystretch}{1.2}
 \caption{Conjunto sintético generado para el área 3}
 \label{tab:dataset-area3}
-\begin{tabular}{lr}
+\begin{tabular}{lrr}
 \toprule
-\rowcolor{encabezadoTabla} \color{white}\textbf{Concepto} & \color{white}\textbf{Cantidad} \\
+\rowcolor{encabezadoTabla} \color{white}\textbf{Partición} & \color{white}\textbf{Aspirantes} & \color{white}\textbf{Pares aspirante $\times$ carrera} \\
 \midrule
-Aspirantes de entrenamiento & 1,662 \\
+Entrenamiento & 1,662 & 18,282 \\
 \rowcolor{filaAlterna}
-Aspirantes de validación & 354 \\
-Aspirantes de prueba & 361 \\
+Validación & 354 & 3,894 \\
+Prueba & 361 & 3,971 \\
 \rowcolor{filaAlterna}
-\textbf{Total de aspirantes} & \textbf{2,377} \\
-Filas en \texttt{puntaje\_objetivo} y \texttt{resultados} & 26,147 \\
-\rowcolor{filaAlterna}
-Filas en \texttt{usuario\_criterio} & 156,882 \\
+\textbf{Total} & \textbf{2,377} & \textbf{26,147} \\
+\midrule
+\multicolumn{2}{l}{Filas en \texttt{usuario\_criterio}} & 156,882 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+Una consulta directa a PostgreSQL verificó que las tres áreas tienen datos sintéticos cargados al 23 de noviembre de 2026 (tabla~\ref{tab:dataset-postgres}). Las cifras de las áreas 1 y 2 provienen de esa consulta; la salida ejecutada del notebook no se conservó para esas áreas. Las tres áreas incluyen también aspirantes reales (\texttt{type\_user=4}): al cierre del reporte se acumularon 93 evaluaciones completadas por aspirantes del CECyT 13 distribuidas entre las tres áreas, aunque el desglose exacto por área no se verificó en este corte.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Distribución de aspirantes por área y partición confirmada en PostgreSQL}
+\label{tab:dataset-postgres}
+\begin{tabularx}{\textwidth}{L{0.22\textwidth}rrrrrr}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Área} & \color{white}\textbf{Entrena\-miento} & \color{white}\textbf{Validación} & \color{white}\textbf{Prueba} & \color{white}\textbf{Reales} & \color{white}\textbf{Resultados (train+val)} \\
+\midrule
+1. ICFM & 4,168 & 892 & 896 & 4 & 217,580 \\
+\rowcolor{filaAlterna}
+2. CMB & 1,725 & 366 & 374 & 3 & 25,092 \\
+3. CSA & 1,662 & 354 & 361 & 4 & 22,176 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+El modelo aprende la fórmula a partir de las mismas columnas que el extractor produce para un aspirante real. Por eso la calidad de la recomendación depende de que la distribución de coincidencias y repeticiones que entrega Jev para aspirantes reales se parezca a la simulada. Esa comparación todavía no se ha medido.
+
+\subsection{Limitaciones del conjunto y del entrenamiento}
+\label{subsec:limitaciones-dataset}
+Las siguientes decisiones no tienen una justificación empírica en el proyecto y se declaran como limitaciones:
+\begin{enumerate}
+    \item \textbf{Tamaño de muestra.} Los 3,000, 1,500 y 1,500 aspirantes base, las cuotas por escenario y los parámetros de las distribuciones Beta, normal y Poisson se fijaron por criterio de los autores. La única garantía de cantidad es el mínimo por carrera y banda: unas 840 filas por carrera en total, alrededor de 590 en entrenamiento. No se construyó una curva de aprendizaje (error de validación frente a fracciones crecientes del conjunto) que muestre que el error deja de bajar con esa cantidad. En el área 1 cada carrera recibe unos 50 aspirantes con foco en el lote base (3,000 $\times$ 71\,\% / 43), frente a unos 97 en el área 3; la diferencia la compensa el lote de cobertura. Como la etiqueta depende solo de los 12 valores y no de la carrera, el modelo aprende una sola función de 12 variables con todas las filas del área, lo que hace plausible, pero no demuestra, que la cantidad sea suficiente. Una consulta directa a PostgreSQL confirmó que las tres áreas tienen datos suficientes para entrenar: área 1 con 4,168 aspirantes de entrenamiento, área 2 con 1,725 y área 3 con 1,662 (tabla~\ref{tab:dataset-postgres}). Sin embargo, no se verificó el proceso worker activo ni la existencia simultánea de los tres objetos \texttt{TrainedModel} en memoria; las referencias al sistema deben hablar de ``datos cargados para el diseño de tres modelos'' y no de ``tres modelos actualmente cargados en memoria''.
+    \item \textbf{Sin \textit{fine-tuning}.} Ningún modelo se reentrena ni se ajusta con datos del proyecto. Gemini 4 Argon y GPT-6 Astra se usaron con un \textit{prompt} y temperatura 0.2 para extraer criterios, y Jev se consume como servicio hospedado con preguntas tipadas. El Random Forest se entrena desde cero para cada área en cada arranque del clasificador.
+    \item \textbf{Sin ajuste de hiperparámetros.} Los valores de la tabla~\ref{tab:hiperparametros} están fijos en el código. No hubo búsqueda de hiperparámetros ni validación cruzada; la partición de validación solo se usa para imprimir métricas en la consola.
+    \item \textbf{Importancia de variables no calculada.} La interpretabilidad fue uno de los motivos para elegir Random Forest, pero el código no calcula ni reporta la importancia de las variables (\texttt{feature\_importances\_} o importancia por permutación). Por eso no se puede mostrar qué peso da el modelo a $O$, $P$ o a cada dimensión.
+    \item \textbf{Etiqueta con información que el modelo no ve.} El generador calcula $y$ con el valor real de $P$, pero el clasificador fija $P = 0$ cuando $O < 0.75$, tanto en el entrenamiento como en la inferencia. En esas filas el modelo debe predecir una etiqueta que depende de un valor oculto, lo que agrega un error que no puede eliminar ($P$ puede mover $y$ hasta en $0.30 \cdot B$). Las métricas del capítulo siguiente deben volver a medirse con el código actual después de alinear el generador y el clasificador.
+\end{enumerate}
+
 \section{Desarrollo de los servicios}
-Los servicios están escritos en Python 3.14 con FastAPI 0.150, Pydantic 2.13, SQLAlchemy 2.1 y Redis 8.1. Comparten una biblioteca interna, \texttt{kinasis\_library} (versión 1.0.9, publicada en PyPI), con los esquemas de eventos, la conexión a PostgreSQL y el cliente de Redis.
+Los servicios están escritos en Python 3.14 con FastAPI 0.150, Pydantic 2.13, SQLAlchemy 2.1, psycopg 3.3, Redis 8.1, pandas 3.0 y scikit-learn 1.9. Comparten una biblioteca interna, \texttt{kinasis\_library} (versión 1.1.0, publicada en PyPI), con los esquemas de eventos, el cliente de Redis, la conexión a PostgreSQL y utilidades de configuración.
+
+El código del backend separa las lecturas de las escrituras con dos fachadas, una de consultas y otra de comandos, que delegan en repositorios por tabla (un patrón CQRS ligero). Las tablas se mapean con SQLAlchemy y los contratos HTTP con esquemas Pydantic. Cada fachada crea su propio \textit{pool} de conexiones (5 conexiones más 5 adicionales, con verificación previa y reciclado a los 30 minutos). Las credenciales de PostgreSQL, Redis y Jev se leen de variables de entorno; en Kubernetes provienen de un \texttt{Secret}.
 
 \subsection{Bus de eventos}
-El cliente de Redis usa flujos con grupos de consumo. El productor serializa el evento a JSON con un campo de formato y lo agrega al flujo. El consumidor crea el grupo si no existe, lee un mensaje y lo confirma al leerlo. Con esta confirmación anticipada un evento fallido no se reentrega, es decir, la entrega es de ``como máximo una vez''. Es una limitación que se retoma en las conclusiones.
+El cliente de Redis usa flujos con grupos de consumo. El productor serializa el evento a JSON y lo agrega al flujo con un campo de formato (\texttt{json-v1}). El consumidor crea el grupo si no existe, lee un mensaje con un bloqueo de 2 s y lo confirma (\texttt{XACK}) antes de devolverlo para su procesamiento. Con esta confirmación anticipada un evento fallido no se reentrega, es decir, la entrega es de ``como máximo una vez''.
+
+Los consumidores leen el nombre de su flujo de variables de entorno, pero los productores usan nombres fijos en el código: \texttt{extractor\_stream}, \texttt{classifier\_stream} y \texttt{constructor\_stream}. Si se cambian las variables, la cadena se desconecta sin mostrar error.
 
 \subsection{API}
-La API tiene tres operaciones (tabla~\ref{tab:endpoints}). Sus nombres difieren de los del diseño porque se simplificaron durante la implementación.
+La API tiene cuatro operaciones (tabla~\ref{tab:endpoints}). Sus nombres difieren de los del diseño porque se simplificaron durante la implementación.
 
 \begin{table}[H]
 \centering
@@ -155,35 +336,99 @@ La API tiene tres operaciones (tabla~\ref{tab:endpoints}). Sus nombres difieren 
 \renewcommand{\arraystretch}{1.2}
 \caption{Operaciones de la API}
 \label{tab:endpoints}
-\begin{tabularx}{\textwidth}{L{0.09\textwidth}L{0.20\textwidth}L{0.27\textwidth}X}
+\begin{tabularx}{\textwidth}{L{0.09\textwidth}L{0.25\textwidth}L{0.22\textwidth}X}
 \toprule
 \rowcolor{encabezadoTabla} \color{white}\textbf{Método} & \color{white}\textbf{Ruta} & \color{white}\textbf{Equivale en diseño} & \color{white}\textbf{Función} \\
 \midrule
 GET & \texttt{/get\_areas} & \texttt{/areas} & Lista las áreas. \\
 \rowcolor{filaAlterna}
-GET & \texttt{/\{area\_id\}} & \texttt{/info\_area} & Devuelve los objetivos y las seis preguntas RIASEC del área. \\
-POST & \texttt{/save-user} & \texttt{/respuestas\_usuario} & Recibe las respuestas, genera el UUID y publica el \texttt{ExtractorEvent}. \\
+GET & \texttt{/\{area\_id\}} & \texttt{/info\_area} & Devuelve los objetivos de las carreras y las preguntas RIASEC del área con sus opciones. \\
+POST & \texttt{/save-user} & \texttt{/respuestas\_usuario} & Registra al aspirante, publica el \texttt{ExtractorEvent} y devuelve el UUID. \\
 \rowcolor{filaAlterna}
---- & No existe & \texttt{/mostrar\_resultado} & Consulta de resultados. Pendiente. \\
+GET & \texttt{/get-results/\{user\_uuid\}} & \texttt{/mostrar\_resultado} & Devuelve el estado del proceso y, al terminar, las tres mejores carreras. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Al recibir las respuestas, la API genera un UUID con el prefijo \texttt{USER-}, convierte cada calificación de 1 a 5 en un valor entre 0.2 y 1.0 y publica el evento en el flujo del extractor. Responde de inmediato con el UUID. Las limitaciones actuales son tres: la inserción del usuario en la base de datos está desactivada, el identificador numérico del usuario en el evento es un valor aleatorio provisional y la API no tiene autenticación. La política de CORS solo admite el origen local del sitio. En el servidor solo se valida que la calificación esté entre 1 y 5; el resto de las validaciones se hacen en el sitio.
+La respuesta de \texttt{GET /\{area\_id\}} contiene una entrada por carrera del área, con la pregunta de objetivo de \texttt{carreras.pregunta\_objetivo}, y las preguntas asignadas al área en \texttt{cuestionarios}. Las opciones de cada pregunta son los criterios de perfil de todas las carreras del área en esa dimensión, en la forma \texttt{\{criterio\_id: resumen\}}. Un ejemplo real de esta respuesta se guarda en el repositorio y lo usan las pruebas de contrato del backend y del sitio.
+
+Al recibir las respuestas en \texttt{POST /save-user}, la API:
+\begin{enumerate}
+    \item Inserta al aspirante en \texttt{usuarios} con un UUID de la forma \texttt{USER-}\textit{uuid4}, estatus 1 y tipo 4 (aspirante real). La edad se valida pero no se guarda.
+    \item Convierte cada calificación de 1 a 5 en un valor entre 0 y 1 con pasos de 0.25: $(\text{calificación} - 1)/4$.
+    \item Publica el \texttt{ExtractorEvent} en el flujo del extractor y responde con el UUID.
+\end{enumerate}
+
+\texttt{GET /get-results/\{user\_uuid\}} devuelve el estatus del aspirante. Solo con estatus 4 agrega las tres carreras de \texttt{resultados}, ordenadas por coincidencia, con el puntaje en porcentaje redondeado a un decimal y las escuelas donde se imparte cada una. Responde 404 si el UUID no existe.
+
+Pydantic rechaza con código 422 una calificación fuera de 1 a 5 o un campo faltante. El servidor no valida el formato del correo, que cada carrera pertenezca al área ni el número de habilidades seleccionadas; esas reglas las aplica el sitio. La API no tiene autenticación ni límite de peticiones, y su política de CORS solo admite el origen local del sitio (\texttt{localhost:3000}).
 
 \subsection{Extractor}
 El extractor es un proceso que consume el flujo del extractor y consulta a Jev~\cite{JevAPI2026}, un modelo hospedado de TypeSafe AI que no genera texto: recibe un estado y preguntas tipadas y devuelve decisiones estructuradas. Se eligió porque el sistema solo necesita puntuaciones y valores sí/no, y porque responde a todas las preguntas en una sola llamada.
 
-Para cada evaluación el extractor construye un estado con tres partes: los criterios de las carreras con justificación, los criterios de cada dimensión y las respuestas abiertas del aspirante. Luego agrega tres tipos de preguntas:
+Para cada evaluación el extractor carga los criterios del área y construye un estado con dos tipos de partes:
 \begin{itemize}
-    \item \textbf{Coincidencia de objetivo:} puntuación de qué tan bien la justificación de una carrera respalda su criterio.
-    \item \textbf{Coincidencia de dimensión:} puntuación de qué tan bien la respuesta abierta respalda cada criterio de la dimensión.
-    \item \textbf{Repetición:} valor sí/no para cada criterio marcado como prioritario, que indica si el aspirante lo menciona de forma explícita.
+    \item \textbf{Parte 0:} por cada objetivo con justificación, el criterio principal de su carrera junto con el texto del aspirante.
+    \item \textbf{Partes por dimensión} ($R$, $I$, $S$, $E$ y $C$): los criterios de perfil de todas las carreras del área en esa dimensión, los que el aspirante marcó como prioritarios y su respuesta abierta. La dimensión $A$ se omite.
 \end{itemize}
-Las puntuaciones usan seis niveles (0, 20, 40, 60, 80 y 100). Al convertir la respuesta, un valor fuera de rango o no numérico produce un error, no un cero. De los criterios no prioritarios solo se conservan los que alcanzan 60 o más. Un evento real del área 1 generó 259 preguntas (215 de puntuación y 44 de repetición) en una sola llamada. Los eventos inválidos o fallidos se guardan en archivos de error para no detener el proceso.
+Sobre ese estado agrega tres tipos de preguntas:
+\begin{itemize}
+    \item \textbf{Coincidencia de objetivo:} puntuación de qué tan bien la justificación de una carrera respalda su criterio principal.
+    \item \textbf{Coincidencia de dimensión:} puntuación de qué tan bien la respuesta abierta respalda cada criterio de la dimensión.
+    \item \textbf{Repetición:} valor sí/no para cada criterio marcado como prioritario, que indica si el aspirante lo menciona en su respuesta abierta.
+\end{itemize}
+Las puntuaciones usan seis niveles (0, 20, 40, 60, 80 y 100). El número de preguntas es la suma de los objetivos justificados, los criterios del área en las cinco dimensiones y los criterios marcados; en el área 1 es del orden de 300 preguntas en una sola llamada. Un evento real del área 1 generó 259 preguntas (215 de puntuación y 44 de repetición). La llamada a Jev tiene un tiempo límite de 30 s y no se reintenta.
+
+Al convertir la respuesta, el índice de puntuación de 0 a 5 se transforma a porcentaje. Un tipo distinto al esperado, un valor no numérico o fuera de rango, o un valor sí/no inválido produce un error en lugar de convertirse en cero. Después el extractor guarda los resultados según la tabla~\ref{tab:persistencia-extractor}, cambia el estatus a 2 y publica el \texttt{ClassifierEvent}.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Valores que guarda el extractor}
+\label{tab:persistencia-extractor}
+\begin{tabularx}{\textwidth}{L{0.27\textwidth}L{0.18\textwidth}L{0.25\textwidth}X}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Qué} & \color{white}\textbf{Tabla} & \color{white}\textbf{Coincidencia} & \color{white}\textbf{Repeticiones} \\
+\midrule
+Calificación de cada objetivo & \texttt{puntaje\_objetivo} & Valor de 0 a 1 de la calificación & --- \\
+\rowcolor{filaAlterna}
+Criterio principal de cada objetivo & \texttt{usuario\_criterio} & Puntuación de Jev / 100, o 0 si no hubo justificación & 1 si la coincidencia es mayor que 0; si no, 0 \\
+Criterio marcado por el aspirante & \texttt{usuario\_criterio} & 1.0 & 2 si Jev confirma que la respuesta abierta lo menciona; si no, 1 \\
+\rowcolor{filaAlterna}
+Criterio no marcado con puntuación $\ge 60$ & \texttt{usuario\_criterio} & Puntuación de Jev / 100 & 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Los criterios no marcados con puntuación menor a 60 no se guardan. Cada inserción usa su propia transacción.
 
 \subsection{Clasificador}
-El clasificador entrena un \texttt{RandomForestRegressor} de scikit-learn~\cite{Pedregosa2011} por área con los hiperparámetros de la tabla~\ref{tab:hiperparametros}. Los demás parámetros conservan el valor por defecto de scikit-learn, por ejemplo, profundidad sin límite. El entrenamiento usa a los aspirantes de entrenamiento y valida con los de validación. Al terminar calcula el error absoluto medio (MAE), la raíz del error cuadrático medio (RMSE), el coeficiente de determinación ($R^2$), el MAE para etiquetas de 0.5 o más y el MAE por carrera. Las predicciones se recortan al intervalo $[0, 1]$.
+Al arrancar, antes de consumir eventos, el clasificador entrena un \texttt{RandomForestRegressor} de scikit-learn~\cite{Pedregosa2011} para cada una de las áreas 1, 2 y 3 con los aspirantes sintéticos de la base de datos: los de tipo 1 para entrenar y los de tipo 2 para validar. El entrenamiento tarda alrededor de un minuto. Los modelos se mantienen en memoria y se vuelven a entrenar en cada reinicio.
+
+Cada fila del vector corresponde a un par aspirante-carrera y se construye con el mismo código en el entrenamiento y en la inferencia (tabla~\ref{tab:vector-clasificador}).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Columnas del vector de entrada del clasificador}
+\label{tab:vector-clasificador}
+\begin{tabularx}{\textwidth}{L{0.30\textwidth}X}
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Columna} & \color{white}\textbf{Origen} \\
+\midrule
+\texttt{carrera\_}\textit{id} & Codificación \textit{one-hot} de la carrera; las categorías son las carreras del área. \\
+\rowcolor{filaAlterna}
+$O$ (\texttt{o}) & Calificación del objetivo en \texttt{puntaje\_objetivo}. \\
+$P$ (\texttt{p}) & Coincidencia con el criterio principal. Se fija en 0 cuando $O < 0.75$, porque con calificación menor a 4 la justificación es opcional y el modelo no debe confundir ``no escribió'' con ``no coincide''. \\
+\rowcolor{filaAlterna}
+$m_k$, $r_k$ (\texttt{\{r,i,s,e,c\}\_coinc}, \texttt{\{r,i,s,e,c\}\_rep}) & Coincidencia y repeticiones del criterio de perfil de la carrera en cada dimensión. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En el entrenamiento se exige que no falten valores, que no haya duplicados y que los porcentajes estén en $[0, 1]$. La etiqueta es la afinidad calculada para el aspirante sintético. En la inferencia se arma una fila por carrera del área, se rellena con 0 lo que el aspirante no tiene y se ordenan las columnas como las espera el modelo; se rechaza más de un registro por carrera y dimensión. La predicción se recorta al intervalo $[0, 1]$ y las carreras se ordenan de mayor a menor. La tabla~\ref{tab:hiperparametros} muestra la configuración; los demás parámetros conservan el valor por defecto de scikit-learn, por ejemplo, profundidad sin límite.
 
 \begin{table}[H]
 \centering
@@ -195,61 +440,198 @@ El clasificador entrena un \texttt{RandomForestRegressor} de scikit-learn~\cite{
 \toprule
 \rowcolor{encabezadoTabla} \color{white}\textbf{Parámetro} & \color{white}\textbf{Valor} \\
 \midrule
-Algoritmo & \texttt{RandomForestRegressor} (scikit-learn 1.9.1) \\
+Algoritmo & \texttt{RandomForestRegressor} (scikit-learn 1.9) \\
 \rowcolor{filaAlterna}
 \texttt{n\_estimators} & 300 \\
 \texttt{min\_samples\_leaf} & 5 \\
 \rowcolor{filaAlterna}
 \texttt{random\_state} & 42 \\
+\texttt{n\_jobs} & $-1$ (todos los núcleos) \\
+\rowcolor{filaAlterna}
 Columnas de entrada & 55 (área 1), 24 (área 2), 23 (área 3) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-El servicio entrena los tres modelos al arrancar y los mantiene en memoria. La función que atiende un \texttt{ClassifierEvent} solo selecciona el modelo del área y no genera aún la predicción. Falta convertir la salida del extractor al formato de entrada del modelo. Para esto se reutilizará la misma función de construcción de variables del entrenamiento, y las reglas de conversión de coincidencia y repeticiones ya están definidas.
+Al validar, el servicio calcula el error absoluto medio (MAE), la raíz del error cuadrático medio (RMSE), el coeficiente de determinación ($R^2$), el MAE para etiquetas de 0.5 o más y la carrera con mayor MAE. Estas métricas solo se imprimen en la consola: no se guardan ni existe un umbral que impida arrancar con un modelo deficiente. Los aspirantes de tipo 3 (prueba) no se usan en el servicio.
+
+Por cada evento, el clasificador predice la afinidad de todas las carreras del área, cambia el estatus a 3 y publica un \texttt{ConstructorEvent} con la lista completa de carreras y su puntaje.
+
+\subsection{Constructor de respuesta}
+El constructor ordena la lista de carreras del \texttt{ConstructorEvent} por puntaje, toma las tres primeras, borra los resultados previos del aspirante e inserta los nuevos en una sola transacción. Después cambia el estatus a 4, con lo que la API ya puede devolver el resultado.
+
+\subsection{Pesos y umbrales de decisión}
+La recomendación depende de pesos y umbrales en tres niveles (tabla~\ref{tab:pesos-umbrales}). Todos se definieron por criterio de los autores; ninguno se calibró con datos de aspirantes reales.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\textwidth}{L{0.17\textwidth}L{0.30\textwidth}L{0.20\textwidth}X}
+\caption{Pesos y umbrales de decisión del sistema}
+\label{tab:pesos-umbrales} \\
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Nivel} & \color{white}\textbf{Elemento} & \color{white}\textbf{Valor} & \color{white}\textbf{Dónde se aplica} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{c}{\tablename\ \thetable{} -- Continuación} \\
+\toprule
+\rowcolor{encabezadoTabla} \color{white}\textbf{Nivel} & \color{white}\textbf{Elemento} & \color{white}\textbf{Valor} & \color{white}\textbf{Dónde se aplica} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+1. Etiqueta & Peso de la calificación $O$ & 0.25 & Fórmula de $y$ (generador) \\
+\rowcolor{filaAlterna}
+ & Peso del criterio principal $P$ & 0.30 & Fórmula de $y$ \\
+ & Peso de la evidencia de habilidades $S$ & 0.45 & Fórmula de $y$ \\
+\rowcolor{filaAlterna}
+ & Bono por repeticiones en la dimensión $k$ & $0.15\,(1-m_k)\bigl(1-e^{-(r_k-1)/2}\bigr)$ & Fórmula de $y$ \\
+ & Penalización por incongruencia & $0.20\,\lvert O - H\rvert$ & Fórmula de $y$ \\
+\midrule
+\rowcolor{filaAlterna}
+2. Reglas de extracción y clasificación & Escala de coincidencia de Jev & 0, 20, 40, 60, 80, 100 & Extractor \\
+ & Coincidencia de un criterio marcado & 1.0 siempre & Extractor \\
+\rowcolor{filaAlterna}
+ & Repeticiones de un criterio marcado & 2 si se menciona en la respuesta abierta; si no, 1 & Extractor \\
+ & Umbral para conservar un criterio no marcado & $\ge 60$ & Extractor \\
+\rowcolor{filaAlterna}
+ & Criterio principal sin justificación & $P = 0$ & Extractor \\
+ & Ocultar $P$ & $P = 0$ si $O < 0.75$ & Clasificador (entrenamiento e inferencia) \\
+\rowcolor{filaAlterna}
+ & Recorte de la predicción & $[0, 1]$ & Clasificador \\
+ & Justificación obligatoria & Calificación $\ge 4$ & Sitio web \\
+\rowcolor{filaAlterna}
+ & Habilidades por dimensión & 1 a 11 & Sitio web \\
+ & Aviso de baja coincidencia & Mejor carrera por debajo de 60\,\% & Sitio web \\
+\midrule
+\rowcolor{filaAlterna}
+3. Random Forest & Pesos del modelo & No tiene pesos explícitos; decide por particiones de los árboles & Clasificador \\
+ & Importancia de variables & No se calcula & --- \\
+\end{xltabular}
+\endgroup
+
+En el nivel 1 los pesos fijan qué aprende el modelo, porque el Random Forest solo imita la fórmula. En el nivel 2 los umbrales determinan qué valores llegan al modelo. En el nivel 3 el modelo no expone pesos; su equivalente sería la importancia de las variables, que no se calcula (sección~\ref{subsec:limitaciones-dataset}).
 
 \section{Desarrollo del sitio web}
-El sitio usa Nuxt 4 (4.6.2 instalado), Vue 3.5, Pinia y TypeScript. Tiene cinco etapas, de las cuales cuatro funcionan (figura~\ref{fig:flujo-website}):
+El sitio usa Nuxt 4, Vue 3.5, Pinia y TypeScript. Tiene cinco etapas (figura~\ref{fig:flujo-website}):
 \begin{enumerate}
     \item \textbf{Introducción:} explica las etapas y aclara que la herramienta no sustituye a un orientador profesional.
-    \item \textbf{Datos personales:} nombre, correo, edad (12 a 100 años), avatar acompañante, área y aceptación de términos.
-    \item \textbf{Objetivos:} calificación de 1 a 5 de cada objetivo, en bloques de seis. Con 5 se exige justificación.
-    \item \textbf{RIASEC:} una dimensión a la vez, con hasta 11 habilidades por dimensión y una respuesta abierta obligatoria. El límite de 11 evita rebasar el máximo de 64,000 tokens por solicitud de Jev.
-    \item \textbf{Resultados:} sin implementar. Al terminar, el sitio guarda el UUID en el navegador y muestra una pantalla de espera animada.
+    \item \textbf{Datos personales:} nombre, correo con formato válido, edad (12 a 100 años), avatar acompañante, área y aceptación de términos. Al montar la página se consulta la lista de áreas y, al enviar el formulario, el cuestionario del área.
+    \item \textbf{Objetivos:} calificación de 1 a 5 de cada objetivo, en bloques de seis. Con 4 o 5 se exige justificación. Los objetivos sin pregunta se descartan, por lo que esas carreras llegan al clasificador con $O = 0$.
+    \item \textbf{RIASEC:} una dimensión a la vez, con 1 a 11 habilidades por dimensión y una respuesta abierta obligatoria. El límite de 11 evita rebasar el máximo de 64,000 tokens por solicitud de Jev.
+    \item \textbf{Resultados:} al terminar, el sitio envía las respuestas, guarda el UUID en el navegador y pasa a una pantalla de espera. Esta consulta \texttt{GET /get-results/\{uuid\}} al cargar y luego cada 5 s, sin solicitudes simultáneas, y muestra la etapa del proceso según el estatus (1 a 3). Con el estatus 4 pasa a la pantalla de resultados, que muestra las tres carreras ordenadas, su porcentaje y sus escuelas. Si la mejor coincidencia es menor a 60\,\%, muestra un aviso de baja coincidencia. El botón ``Volver a hacer el test'' borra la sesión y reinicia el cuestionario.
 \end{enumerate}
-El sitio guarda el avance en el almacenamiento local del navegador, para recuperarlo si el aspirante recarga la página. Si ya existe un UUID, redirige a la pantalla de espera para no enviar la evaluación dos veces. La pantalla de espera solo cambia de paso con un temporizador; no consulta al servidor. Respeta la preferencia de movimiento reducido del sistema y marca los avisos con atributos de accesibilidad. La interfaz usa las tipografías Inter y Bricolage Grotesque.
+
+El sitio guarda el avance completo en el almacenamiento local del navegador para recuperarlo si el aspirante recarga la página. Una regla de navegación global usa el UUID guardado: si existe, solo permite entrar al inicio, a la espera y a los resultados, lo que evita enviar la evaluación dos veces; si no existe, la espera y los resultados redirigen al cuestionario. Antes de enviar, el sitio vuelve a revisar todas las reglas sobre el objeto final. Los errores de la API se normalizan a un formato común y un error 422 se traduce a un mensaje legible por campo.
+
+Ante un error de red, la pantalla de espera muestra un aviso y sigue consultando. No tiene un número máximo de intentos ni un estado de fallo, así que si un servicio de la cadena se detiene la espera no termina. El sitio respeta la preferencia de movimiento reducido del sistema y marca los avisos con atributos de accesibilidad. La interfaz usa las tipografías Inter y Bricolage Grotesque.
+
+El diseño visual se sustenta en una investigación de UI/UX que definió una paleta y principios de interacción específicos para el perfil del aspirante (figura~\ref{fig:uiux-athena}). La paleta base usa Violeta \texttt{\#7C3AED}, Magenta \texttt{\#E879F9} y Cian \texttt{\#22D3EE} como colores de acento sobre un fondo claro \texttt{\#F9FAFC} con texto oscuro \texttt{\#0F172A}. Los principios de UX se concentran en tres ejes: recorrido guiado por etapas, indicador de progreso con mensajes claros y un avatar que acompaña al aspirante durante todo el cuestionario. Esta paleta difiere de la especificada en los requerimientos de interfaz (RI~L), donde se documentó una paleta provisional basada en verde (\texttt{\#A8C1B6}, \texttt{\#53C9AF}); la paleta final se adoptó tras la investigación de UI/UX y se registra aquí como la implementación vigente.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/uiuxat.jpeg}
+\caption{Especificación de UI/UX de ATHENA: paleta de colores, tipografía, componentes visuales y principios de experiencia de usuario}
+\label{fig:uiux-athena}
+\end{figure}
+
+Las figuras~\ref{fig:sitio-intro} a~\ref{fig:sitio-resultado} muestran las pantallas del sitio implementado, recorridas en el orden en que las ve el aspirante.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/introSA.png}
+\caption{Pantalla de introducción: presenta el propósito del sistema, sus etapas y las instrucciones para responder el cuestionario.}
+\label{fig:sitio-intro}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/daperSa.png}
+\caption{Pantalla de datos personales: captura nombre, correo, edad, avatar acompañante, área de conocimiento y aceptación de términos.}
+\label{fig:sitio-daper}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/expobSa.png}
+\caption{Pantalla de explicación de la sección de valoración de objetivos: describe al aspirante el propósito de la sección y cómo responder las preguntas antes de comenzar.}
+\label{fig:sitio-expob}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/pobjSa.png}
+\caption{Ejemplo de una pregunta de objetivo: el aspirante califica de 1 a 5 el objetivo formativo de una carrera; con calificación de 4 o 5 el campo de justificación en texto libre se vuelve obligatorio.}
+\label{fig:sitio-pobj}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/expriaSa.png}
+\caption{Pantalla de explicación de la sección RIASEC: describe al aspirante el propósito de la sección y cómo seleccionar habilidades y redactar la respuesta abierta antes de comenzar.}
+\label{fig:sitio-expria}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/priaSa.png}
+\caption{Ejemplo de una pregunta de la sección RIASEC: lista de habilidades para seleccionar por dimensión y campo de respuesta abierta obligatoria donde el aspirante describe su experiencia.}
+\label{fig:sitio-pria}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/espeSa.png}
+\caption{Pantalla de espera: muestra el avance del procesamiento por estados (1 a 3) mientras los servicios evalúan las respuestas.}
+\label{fig:sitio-espe}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenesFinal/resultadoSa.png}
+\caption{Pantalla de resultados: presenta las tres carreras con mayor afinidad, ordenadas de mayor a menor, con su porcentaje y las escuelas donde se imparten.}
+\label{fig:sitio-resultado}
+\end{figure}
+
+\section{Diferencias respecto al diseño}
+Durante la implementación se tomaron decisiones que modifican el diseño del capítulo anterior:
+\begin{itemize}
+    \item \textbf{Entrega del resultado.} No existe el \texttt{ResponseEvent}. El constructor escribe en \texttt{resultados} y el sitio consulta el estado por UUID cada 5 s. Así la API no necesita mantener conexiones abiertas con el sitio.
+    \item \textbf{Umbral de coincidencia.} El constructor no aplica umbral ni registra un estado de clasificación fallida: siempre guarda las tres mejores carreras. El sitio aplica el umbral de 60\,\% en lugar del 50\,\% establecido inicialmente en RNF~25 y muestra un aviso de baja coincidencia.
+    \item \textbf{Justificación de objetivos.} Se exige con calificación de 4 o 5, no solo con 5 (RNF~4.1). Para el resto, el clasificador fija $P = 0$ cuando $O < 0.75$.
+    \item \textbf{Contenido de los eventos.} El \texttt{ClassifierEvent} solo lleva el UUID, el identificador del aspirante y el área. Las coincidencias viajan por la base de datos, no dentro del evento. El \texttt{ConstructorEvent} sí lleva la lista de carreras con su puntaje.
+    \item \textbf{Escala de calificación.} La calificación de 1 a 5 se convierte a $\{0, 0.25, 0.5, 0.75, 1\}$.
+\end{itemize}
 
 \section{Implementación de infraestructura y despliegue}
 
 \subsection{Despliegue de servicios}
-El backend se empaqueta en una sola imagen Docker (\texttt{python:3.14-slim}) y cada servicio se elige con el argumento de arranque. El sitio tiene su propia imagen de dos etapas con \texttt{node:20-alpine}. En desarrollo, los servicios corren en un clúster K3s local, dentro del espacio de nombres \texttt{dev-athena}. La base de datos de desarrollo se ejecuta con PostgreSQL 17 detrás de un proxy TCP de Nginx. En la nube existe una instancia de Cloud SQL, \texttt{athena-db}, que dos scripts encienden y apagan para reducir costos.
+El backend se empaqueta en una sola imagen Docker (\texttt{python:3.14-slim}) y cada servicio se elige con el argumento de arranque. La imagen no incluye un comando para la API, que en desarrollo se ejecuta con \texttt{uvicorn}. El sitio tiene su propia imagen con Node 20, cuya salida se sirve en el puerto 3000. En el entorno local, un script inicia la API y otro los tres servicios de la cadena; si uno termina, el segundo script detiene a los demás.
 
-Solo está definido el manifiesto de despliegue del clasificador (una réplica, 128 MiB solicitados y 256 MiB de límite). Mediciones posteriores muestran que este límite es insuficiente (capítulo siguiente). No hay manifiestos para el extractor, la API ni el sitio.
+En desarrollo, los servicios corren en un clúster K3s local, dentro del espacio de nombres \texttt{dev-athena}. La base de datos de desarrollo se ejecuta con PostgreSQL 17 detrás de un proxy TCP de Nginx. Su archivo \texttt{docker-compose} tiene las credenciales en texto plano y una verificación de salud que usa un usuario distinto al que se crea. En la nube existe una instancia de Cloud SQL, \texttt{athena-db}, que dos scripts encienden y apagan para reducir costos.
+
+Solo está definido el manifiesto de despliegue del clasificador (una réplica, 128 MiB solicitados, 256 MiB y 250 m de CPU como límite). Las mediciones del capítulo siguiente muestran que este límite es insuficiente para el modelo del área 1. El manifiesto del extractor está vacío y no hay manifiestos para el constructor, la API ni el sitio. En el \texttt{docker-compose} del sitio la variable con la URL del backend está fuera del servicio, por lo que no llega al contenedor. El \texttt{docker-compose} del backend no contiene servicios definidos, por lo que no existe una opción reproducible de desarrollo local independiente de Kubernetes.
 
 \subsection{Configuración de redes}
 En el entorno de desarrollo, los servicios acceden a Redis y PostgreSQL por variables de entorno, con las credenciales en secretos de Kubernetes. No se implementó la red privada virtual ni el balanceador HTTPS del diseño. El proxy de Nginx expone el puerto 5432 sin cifrado ni lista de accesos, por lo que debe restringirse antes de usarse fuera del entorno local.
 
 \subsection{Integración y despliegue continuo (CI/CD)}
-Hay dos flujos de GitHub Actions. El de desarrollo se activa con cada cambio en la rama \texttt{devel}. Ejecuta en un \textit{runner} propio dentro del K3s local, verifica el estado del clúster, autentica en Google Cloud y lista los repositorios de Artifact Registry. Después publica la biblioteca \texttt{kinasis\_library} en PyPI si cambió su archivo de configuración. El de producción, activado por la rama \texttt{main}, solo valida la autenticación en Google Cloud.
+Hay dos flujos de GitHub Actions. El de desarrollo se activa con cada cambio en la rama \texttt{devel}. Ejecuta en un \textit{runner} propio dentro del K3s local, lista los nodos y \textit{pods} de \texttt{dev-athena}, autentica en Google Cloud y comprueba el acceso a Artifact Registry. Después publica la biblioteca \texttt{kinasis\_library} en PyPI si cambió su archivo de configuración. El de producción, activado por la rama \texttt{main}, solo valida la autenticación en Google Cloud.
 
 Todavía no se automatizan las pruebas, la construcción y publicación de las imágenes ni la aplicación de los manifiestos. El objetivo~6 se cumple de forma parcial.
 
 \section{Pruebas de desarrollo}
 
 \subsection{Pruebas unitarias}
-El backend tiene tres archivos de pruebas con \texttt{pytest}, con 10 funciones que se expanden a 12 casos. Cubren:
-\begin{itemize}
-    \item El contrato de la API: forma de la respuesta del área, errores 404, lista de áreas, conversión de calificaciones y publicación del evento en el flujo correcto.
-    \item La construcción de preguntas para Jev: conservación de criterios, niveles de puntuación, conversión a porcentaje y umbral de 60.
-    \item El rechazo de respuestas inválidas de Jev: rechazo explícito del modelo, puntuación fuera de rango y valor no numérico.
-\end{itemize}
-Las pruebas utilizan una base de datos SQLite en memoria y un transporte HTTP simulado, por lo que no dependen de servicios externos. No hay pruebas del clasificador, del generador ni de Redis.
+El backend tiene 36 pruebas con \texttt{pytest} en seis archivos, y todas pasan. Cubren el contrato de la API, la construcción del \textit{prompt} y la validación de las respuestas de Jev, la persistencia del extractor, la vectorización y el ordenamiento del clasificador, y la lectura de datos del aspirante. Usan SQLite (en archivo temporal o en memoria) y objetos simulados, por lo que no dependen de servicios externos. No cubren el constructor, el entrenamiento completo con datos de la base, el cliente de Redis contra un servidor real ni el cliente de Jev contra el servicio real.
 
-El sitio web tiene pruebas con Vitest que cubren el contrato de la API, el flujo de evaluación (respuestas abiertas obligatorias, envío sin duplicados y redirección con evaluación pendiente), la sesión, el contraste de los temas y varios componentes. Los resultados se reportan en el capítulo de pruebas.
+El sitio web tiene 106 pruebas con Vitest en 13 archivos, de las cuales pasan 87. Las pruebas de contrato y de consulta periódica de resultados pasan completas. Las fallas corresponden a pruebas de interfaz desactualizadas tras el último cambio visual y a una regla de justificación que contradice la configuración actual. El detalle se reporta en el capítulo de pruebas.
+
+Ambos lados validan el mismo ejemplo real de la respuesta del cuestionario, guardado en el repositorio, lo que detecta cambios de contrato entre el backend y el sitio.
 
 \subsection{Pruebas de integración de módulos}
-La integración se verificó de forma manual y solo para el tramo sitio, API y extractor. Se envió una evaluación real del área 1 desde el sitio, la API publicó el evento y el extractor lo consumió y procesó. No existen pruebas automatizadas que recorran el bus de eventos, ni se ha integrado el tramo del clasificador.
+No existen pruebas automatizadas de extremo a extremo ni pruebas contra PostgreSQL, Redis o Jev reales, y el flujo de CI/CD no ejecuta las pruebas.
 
 \endinput
-
-

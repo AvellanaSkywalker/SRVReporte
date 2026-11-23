@@ -18,15 +18,18 @@ Para el sistema propuesto se distinguirán los intereses, las habilidades autode
 \begin{table}[htbp]
 \centering
 \small
+\renewcommand{\arraystretch}{1.15}
 \caption{Datos observables en el Perfil de Preferencias Profesionales y límites de interpretación}
 \label{tab:datos-ppp}
 \begin{tabularx}{\textwidth}{L{0.22\textwidth}XX}
 \toprule
-\textbf{Elemento} & \textbf{Evidencia observable} & \textbf{Límite técnico} \\
+\rowcolor{encabezadoTabla} \color{white}\textbf{Elemento} & \color{white}\textbf{Evidencia observable} & \color{white}\textbf{Límite técnico} \\
 \midrule
 Identificación & Nombre en la sesión y nombre y fecha en el PDF. & No se conoce el esquema de almacenamiento ni el uso de esos campos en el cálculo. \\
+\rowcolor{filaAlterna}
 Respuestas & Una selección entre tres categorías por cada uno de los 100 reactivos. & No se dispone del vector completo de respuestas de cada ejecución. \\
 Puntajes & Seis valores por área, ordenados en el reporte. & No se muestran pesos, máximos, normalización ni contribuciones por reactivo. \\
+\rowcolor{filaAlterna}
 Descripción & Texto, aptitudes, intereses y competencias del área con mayor puntaje. & El reporte no aporta evidencia de que cada atributo haya sido medido individualmente. \\
 Oferta académica & Listados por área para IPN y ámbito nacional; aviso de orden alfabético. & En la evidencia no se muestran puntuaciones de afinidad por carrera ni un orden individualizado. \\
 \bottomrule
@@ -42,17 +45,21 @@ La correspondencia entre archivos y condiciones fue confirmada por el responsabl
 \begin{table}[htbp]
 \centering
 \small
+\renewcommand{\arraystretch}{1.15}
 \caption{Puntajes transcritos de los tres reportes del Perfil de Preferencias Profesionales}
 \label{tab:resultados-ppp}
 \begin{tabularx}{\textwidth}{Xrrr}
 \toprule
-\textbf{Área, según el reporte} & \textbf{E1} & \textbf{E2} & \textbf{E3} \\
+\rowcolor{encabezadoTabla} \color{white}\textbf{Área, según el reporte} & \color{white}\textbf{E1} & \color{white}\textbf{E2} & \color{white}\textbf{E3} \\
 \midrule
 Ciencias Administrativas & 54 & 20 & 22 \\
+\rowcolor{filaAlterna}
 Ciencias Biológicas & 51 & 18 & 17 \\
 Físico Matemáticas & 51 & 27 & 33 \\
+\rowcolor{filaAlterna}
 Ciencias y Humanidades & 48 & 31 & 19 \\
 Ciencias Sociales & 48 & 18 & 16 \\
+\rowcolor{filaAlterna}
 Ciencias Químicas & 48 & 20 & 23 \\
 \bottomrule
 \end{tabularx}
@@ -88,15 +95,18 @@ Ambos antecedentes apoyan decisiones técnicas distintas: el primero, combinar i
 \begin{table}[htbp]
 \centering
 \small
+\renewcommand{\arraystretch}{1.15}
 \caption{Técnicas candidatas y función dentro de la recomendación}
 \label{tab:tecnicas-recomendacion}
 \begin{tabularx}{\textwidth}{L{0.23\textwidth}XX}
 \toprule
-\textbf{Técnica} & \textbf{Uso propuesto} & \textbf{Evidencia que requiere} \\
+\rowcolor{encabezadoTabla} \color{white}\textbf{Técnica} & \color{white}\textbf{Uso propuesto} & \color{white}\textbf{Evidencia que requiere} \\
 \midrule
 Correspondencia de atributos & Comparar perfiles mediante criterios explícitos y pesos documentados; establecer una referencia sencilla. & Catálogo de atributos, reglas y revisión de su significado. \\
+\rowcolor{filaAlterna}
 TF-IDF y similitud coseno & Comparar vocabulario de respuestas y documentos como referencia léxica. & Corpus en español y juicios de pertinencia para evaluar el orden. \\
 Representaciones semánticas & Comparar descripciones con expresiones distintas pero significado relacionado. & Modelo apropiado para español y pruebas con negaciones, contexto y textos del dominio. \\
+\rowcolor{filaAlterna}
 Clasificación supervisada, incluido Random Forest & Aprender relaciones entre rasgos del perfil y carreras cuando existan ejemplos etiquetados. & Perfiles con etiquetas justificadas, suficientes casos por carrera y evaluación independiente. \\
 Combinación de puntuaciones & Integrar correspondencia estructurada y textual para ordenar candidatos. & Escalas comparables y pesos ajustados con datos de validación, no con la prueba final. \\
 \bottomrule
@@ -112,17 +122,21 @@ El Perfil de Preferencias Profesionales presenta información de carreras por á
 \begin{table}[htbp]
 \centering
 \small
+\renewcommand{\arraystretch}{1.15}
 \caption{Comparación funcional y requisitos derivados de la evidencia}
 \label{tab:comparativa-ppp}
 \begin{tabularx}{\textwidth}{L{0.20\textwidth}XX}
 \toprule
-\textbf{Criterio} & \textbf{Instrumento institucional} & \textbf{Requisito de la propuesta} \\
+\rowcolor{encabezadoTabla} \color{white}\textbf{Criterio} & \color{white}\textbf{Instrumento institucional} & \color{white}\textbf{Requisito de la propuesta} \\
 \midrule
 Entradas & 100 respuestas cerradas sobre actividades. & Integrar respuestas cerradas y texto libre, conservando su procedencia y calidad. \\
+\rowcolor{filaAlterna}
 Resolución & Puntajes por seis áreas; carreras agrupadas por área. & Hasta tres carreras del área elegida, ordenadas por correspondencia con el perfil. \\
 Explicación & Descripción y atributos asociados al área principal. & Relacionar cada recomendación con rasgos declarados y fuentes del catálogo. \\
+\rowcolor{filaAlterna}
 Orden & Listados anunciados como alfabéticos. & Definir y evaluar un criterio de orden individualizado por carrera. \\
 Casos límite & Los casos ilustran distintas áreas y la consulta de la oferta institucional. & Informar perfiles insuficientes o poco diferenciados y ausencia de candidatos; no forzar tres opciones. \\
+\rowcolor{filaAlterna}
 Verificación & Tres reportes sin vectores finales completos. & Registrar entradas, versiones, salidas y criterios de evaluación para reproducir cada caso. \\
 \bottomrule
 \end{tabularx}

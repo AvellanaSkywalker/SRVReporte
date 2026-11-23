@@ -1,12 +1,12 @@
 \chapter{Diseño del sistema}
-Este capítulo define qué debe hacer el sistema y cómo se estructura. Presenta el diseño conceptual, los requerimientos de software, el diseño modular y el diseño detallado: instrumento de captura, modelo de afinidad, flujos, contratos de comunicación, base de datos, arquitectura de software y arquitectura de nube. La construcción de estos elementos se describe en el capítulo siguiente.
+Este capítulo presenta el diseño establecido antes de la implementación. Describe la estructura del sistema, sus requerimientos de software y las decisiones técnicas adoptadas: instrumento de captura, modelo de afinidad, flujos, contratos de comunicación, base de datos, arquitectura de software y arquitectura de nube. La construcción realizada a partir de este diseño se describe en el capítulo siguiente.
 
 \section{Diseño conceptual}
-El aspirante responde un cuestionario en el sitio web. La API publica sus respuestas en un bus de eventos y los demás servicios las procesan en cadena: el extractor mide qué tan bien sus respuestas coinciden con los criterios de cada carrera, el clasificador estima la afinidad con cada carrera del área elegida y el constructor de respuesta entrega las tres carreras con mayor coincidencia junto con las escuelas donde se imparten (figura~\ref{fig:diseno-conceptual}).
+El aspirante responde un cuestionario en el sitio web. Sus respuestas se envían al sistema y se comparan con las características de las carreras que pertenecen al área que eligió. Después, el sistema calcula cuál tiene mayor relación con los intereses y habilidades expresados por el aspirante. Finalmente, presenta las tres carreras más afines y señala las escuelas del Instituto Politécnico Nacional donde se imparten (figura~\ref{fig:diseno-conceptual}).
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth,keepaspectratio]{imagenes/conceptual.png}
+\includegraphics[width=\textwidth,keepaspectratio]{imagenesFinal/conceptual.png}
 \caption{Diseño conceptual del sistema}
 \label{fig:diseno-conceptual}
 \end{figure}
@@ -17,12 +17,12 @@ Los requerimientos se codifican de la siguiente forma:
     \item \textbf{RF:} requisito funcional. \qquad \textbf{RNF:} requisito no funcional.
     \item \textbf{RI:} requisito de interfaz. \qquad \textbf{RIM:} requisito de implementación.
 \end{itemize}
-Constituyen la línea base de diseño. Su grado de cumplimiento se evalúa en el capítulo de pruebas y resultados (tabla~\ref{tab:cumplimiento}).
+Constituyen la línea base de diseño. Su grado de cumplimiento se evalúa en el capítulo de pruebas y resultados (tabla~\ref{tab:cumplimiento-formal}).
 
 \begin{table}[H]
 \centering
 \small
-\renewcommand{\arraystretch}{1.05}
+\renewcommand{\arraystretch}{1.15}
 \caption{Requerimientos de implementación}
 \label{tab:req_imp}
 \begin{tabularx}{\textwidth}{%
@@ -32,22 +32,26 @@ Constituyen la línea base de diseño. Su grado de cumplimiento se evalúa en el
     >{\raggedright\arraybackslash}X
 }
 \toprule
-\textbf{Tipo} & \textbf{ID} & \textbf{Título} & \textbf{Descripción} \\
+\rowcolor{encabezadoTabla} \color{white}\textbf{Tipo} & \color{white}\textbf{ID} & \color{white}\textbf{Título} & \color{white}\textbf{Descripción} \\
 \midrule
 RIM & A & Arquitectura de software &
 Los módulos deben implementarse como microservicios con un patrón orientado a eventos. \\
+\rowcolor{filaAlterna}
 RIM & B & Acceso a código &
 El código debe alojarse en GitHub en un monorrepositorio que separe frontend, base de datos y backend. \\
 RIM & C & Tecnologías de frontend &
 La plataforma web debe construirse con Vue.js, Nuxt y TypeScript. \\
+\rowcolor{filaAlterna}
 RIM & D & Tecnologías de base de datos &
 La base de datos debe construirse en PostgreSQL y respetar el diagrama entidad-relación del diseño. \\
 RIM & E & Tecnología de orquestación &
 La orquestación de eventos debe construirse con Redis. \\
+\rowcolor{filaAlterna}
 RIM & F & Backend y API REST &
 La API debe construirse con FastAPI y Python. Los microservicios deben usar modelos Pydantic. \\
 RIM & G & Integración CI/CD &
 La integración y el despliegue continuos deben implementarse con GitHub Actions. \\
+\rowcolor{filaAlterna}
 RIM & H & Tecnologías de nube &
 El despliegue debe realizarse en Google Cloud. \\
 \bottomrule
@@ -67,10 +71,11 @@ El despliegue debe realizarse en Google Cloud. \\
     >{\raggedright\arraybackslash}X
 }
 \toprule
-\textbf{Tipo} & \textbf{ID} & \textbf{Título} & \textbf{Descripción} \\
+\rowcolor{encabezadoTabla} \color{white}\textbf{Tipo} & \color{white}\textbf{ID} & \color{white}\textbf{Título} & \color{white}\textbf{Descripción} \\
 \midrule
 RI & I & Tipografía principal &
-Se establece IBM Plex Sans como única familia sans-serif de la interfaz. \\
+Se establecen Inter y Bricolage Grotesque como las tipografías principales de la interfaz. \\
+\rowcolor{filaAlterna}
 RI & J & Jerarquía tipográfica &
 \begin{itemize}[leftmargin=*,nosep]
     \item Cuerpo de texto: 18 px.
@@ -85,19 +90,23 @@ RI & K & Interlineado y espaciado &
     \item Espaciado de títulos: 0.01 em.
     \item Margen inferior de bloques: 1.25 rem.
 \end{itemize} \\
+\rowcolor{filaAlterna}
 RI & L & Paleta de colores &
 \begin{itemize}[leftmargin=*,nosep]
-    \item Fondo general: \#A8C1B6.
-    \item Texto principal: \#2E2E2E.
-    \item Elementos interactivos: \#53C9AF.
-    \item Mensajes de error: \#DB3539.
+    \item Fondo general: \#F9FAFC.
+    \item Texto principal: \#0F172A.
+    \item Violeta: \#7C3AED.
+    \item Magenta: \#E879F9.
+    \item Cian: \#22D3EE.
 \end{itemize} \\
 RI & M & Navegación &
 La navegación debe ser secuencial, dividida en pantallas. \\
+\rowcolor{filaAlterna}
 RI & N & Indicador de progreso &
 La interfaz debe mostrar un indicador de avance minimalista. \\
 RI & O & Animaciones &
 Las transiciones y animaciones deben reducirse al mínimo. \\
+\rowcolor{filaAlterna}
 RI & P & Estilo visual &
 La plataforma debe usar un estilo glassmorfista. \\
 RI & Q & Representación de métricas &
@@ -115,15 +124,15 @@ Los resultados deben mostrarse con gráficos y una explicación textual de la co
     >{\raggedright\arraybackslash}p{0.23\textwidth}
     >{\raggedright\arraybackslash}X
 }
-\caption{Requerimientos generales}
+\caption{Requerimientos funcionales y no funcionales del sistema}
 \label{tab:req_gen} \\
 \toprule
-\textbf{Tipo} & \textbf{ID} & \textbf{Título} & \textbf{Descripción} \\
+\rowcolor{encabezadoTabla} \color{white}\textbf{Tipo} & \color{white}\textbf{ID} & \color{white}\textbf{Título} & \color{white}\textbf{Descripción} \\
 \midrule
 \endfirsthead
 \multicolumn{4}{c}{\tablename\ \thetable{} -- Continuación} \\
 \toprule
-\textbf{Tipo} & \textbf{ID} & \textbf{Título} & \textbf{Descripción} \\
+\rowcolor{encabezadoTabla} \color{white}\textbf{Tipo} & \color{white}\textbf{ID} & \color{white}\textbf{Título} & \color{white}\textbf{Descripción} \\
 \midrule
 \endhead
 \bottomrule
@@ -131,47 +140,122 @@ Los resultados deben mostrarse con gráficos y una explicación textual de la co
 \bottomrule
 \endlastfoot
 
-RF & 1 & Pantalla de inicio &
-La plataforma debe explicar el objetivo del sistema, su funcionamiento y cómo responder el cuestionario. El botón ``Comenzar'' lleva a la captura de datos personales. \\
+%% ── RF01–RF09: Interacción y captura en el sitio web ──────────────────────────
+RF & RF01 & Pantalla de inicio &
+La plataforma debe presentar una pantalla inicial que explique el propósito del sistema, sus etapas y las instrucciones para responder el cuestionario. El botón ``Comenzar'' dirige al aspirante a la captura de datos personales. \\
+\rowcolor{filaAlterna}
+RF & RF02 & Captura de datos personales &
+La plataforma debe solicitar nombre, correo electrónico, edad y la selección de un avatar acompañante antes de continuar. \\
+RF & RF03 & Validación de datos personales &
+El nombre debe contener entre 3 y 60 caracteres alfabéticos. El correo debe tener formato válido. La edad debe estar entre 13 y 45 años. Los campos son obligatorios. \\
+\rowcolor{filaAlterna}
+RF & RF04 & Aceptación de términos &
+La casilla de aceptación de términos debe iniciar desmarcada y ser obligatoria para continuar. Los datos se usan solo con fines estadísticos y no crean una cuenta. \\
+RF & RF05 & Selección de área &
+El aspirante debe elegir exactamente una de las tres áreas de conocimiento del IPN: Ingeniería y Ciencias Físico-Matemáticas, Ciencias Médico-Biológicas o Ciencias Sociales y Administrativas. \\
+\rowcolor{filaAlterna}
+RF & RF06 & Valoración de objetivos &
+La plataforma debe presentar, por cada carrera del área elegida, una pregunta derivada de su objetivo formativo. El aspirante la califica de 1 a 5 en bloques de seis preguntas. \\
+RF & RF07 & Cuestionario RIASEC &
+La plataforma debe presentar una pregunta por cada dimensión RIASEC activa del área. Cada pregunta ofrece entre 1 y 11 habilidades para seleccionar y un campo de respuesta abierta obligatorio. \\
+\rowcolor{filaAlterna}
+RF & RF08 & Envío de evaluación &
+Al completar todas las etapas, la plataforma debe enviar las respuestas a la API, conservar el UUID recibido en el navegador y mostrar una pantalla de espera. \\
+RF & RF09 & Consulta de resultados &
+La pantalla de espera debe consultar el estado de la evaluación cada 5 segundos y avanzar visualmente por los estados 1 a 3. Al alcanzar el estado 4 debe mostrar las tres carreras recomendadas con su porcentaje de afinidad y sus escuelas. \\
 
-RF & 2 & Datos personales &
-La plataforma debe capturar nombre, correo electrónico y edad, y solicitar la aceptación de los términos. \\
+%% ── RF28–RF34: Extractor semántico ───────────────────────────────────────────
+\rowcolor{filaAlterna}
+RF & RF28 & Consumo del evento de extracción &
+El extractor debe consumir el \texttt{ExtractorEvent} desde el stream de Redis, que contiene el identificador del usuario, el UUID, el área, los objetivos con sus justificaciones, los criterios seleccionados por dimensión y las respuestas abiertas. \\
+RF & RF29 & Organización de criterios por dimensión &
+El extractor debe consultar los criterios del área desde la base de datos y agruparlos por dimensión RIASEC. Los criterios del objetivo de cada carrera forman la parte 0; los criterios de perfil se agrupan en partes por dimensión ($R$, $I$, $S$, $E$, $C$). La dimensión $A$ se omite. \\
+\rowcolor{filaAlterna}
+RF & RF30 & Construcción del contexto semántico &
+El extractor debe construir un contexto JSON que combine los textos de justificación de objetivos, las respuestas abiertas por dimensión y los criterios seleccionados como prioritarios, de modo que cada criterio quede emparejado con el texto que debe evaluarlo. \\
+RF & RF31 & Envío de decisiones tipadas a JEV &
+El extractor debe enviar el contexto y las preguntas tipadas a JEV en una sola llamada HTTP. Las preguntas de coincidencia usan escala de seis niveles (0, 20, 40, 60, 80 y 100); las de repetición son booleanas. La llamada tiene un límite de 30 segundos. \\
+\rowcolor{filaAlterna}
+RF & RF32 & Validación y normalización de respuestas &
+El extractor debe validar que cada respuesta de JEV tenga el tipo, rango y formato esperados. Los scores se dividen entre 100 para obtener valores en $[0,1]$. Una respuesta con tipo incorrecto, valor fuera de rango o ausente debe producir un error, no convertirse en cero. \\
+RF & RF33 & Persistencia de coincidencias y puntajes &
+El extractor debe guardar en \texttt{puntaje\_objetivo} la calificación normalizada de cada objetivo y en \texttt{usuario\_criterio} la coincidencia y repeticiones de cada criterio: criterio marcado con \texttt{porc\_coincidencia = 1.0}; criterio no marcado con coincidencia $\geq 60$ con su valor normalizado; criterio principal sin justificación con valor 0.0. Al terminar debe actualizar el estado del usuario a 2. \\
+\rowcolor{filaAlterna}
+RF & RF34 & Emisión del evento de clasificación &
+Una vez completada la persistencia sin errores, el extractor debe publicar un \texttt{ClassifierEvent} con el identificador del usuario, el UUID y el área en el stream del clasificador. \\
 
-RNF & 2.1 & Campo de nombre &
-El nombre debe admitir solo caracteres alfabéticos, con longitud de 3 a 60 caracteres. \\
+%% ── RF50–RF55: Justificación dinámica de objetivos ───────────────────────────
+RF & RF50 & Presentación de preguntas de objetivo &
+La plataforma debe presentar una pregunta por cada carrera del área elegida, derivada de su objetivo formativo, agrupadas en bloques de seis. El aspirante asigna una calificación de 1 a 5 a cada una. \\
+\rowcolor{filaAlterna}
+RF & RF51 & Justificación obligatoria con calificación alta &
+Cuando el aspirante asigna una calificación de 4 o 5 a un objetivo, el campo de justificación en texto libre debe volverse obligatorio. El sistema no debe permitir avanzar hasta que contenga al menos un carácter. \\
+RF & RF52 & Justificación opcional con calificación baja &
+Cuando el aspirante asigna una calificación de 1, 2 o 3 a un objetivo, el campo de justificación debe permanecer visible pero opcional. El sistema no debe interpretar su ausencia como evidencia negativa del criterio. \\
+\rowcolor{filaAlterna}
+RF & RF53 & Tratamiento del criterio principal sin justificación &
+Cuando un objetivo no tiene justificación, el extractor debe persistir \texttt{porc\_coincidencia = 0.0} para el criterio principal de esa carrera. El clasificador debe fijar \texttt{p = 0} cuando \texttt{o < 0.75}, tanto en entrenamiento como en inferencia. \\
+RF & RF54 & Descarte de objetivos sin pregunta &
+Las carreras que no tengan una pregunta de objetivo definida en la base de datos deben descartarse silenciosamente. El clasificador las recibe con \texttt{o = 0} y las incluye en el ranking sin bloquear el proceso. \\
+\rowcolor{filaAlterna}
+RF & RF55 & Consistencia entre entrenamiento e inferencia &
+La regla de fijar \texttt{p = 0} cuando \texttt{o < 0.75} debe aplicarse de forma idéntica durante la construcción del vector de entrenamiento y durante la inferencia. Una prueba unitaria debe verificar que ambos vectores producen el mismo resultado ante la misma entrada. \\
 
-RNF & 2.2 & Campo de correo &
-El correo debe tener formato válido: usuario, símbolo ``@'' y dominio. \\
+%% ── RNF01–RNF04: Cobertura académica ─────────────────────────────────────────
+RNF & RNF01 & Restricción institucional y geográfica &
+El sistema debe operar exclusivamente sobre la oferta académica de nivel superior del IPN en planteles de la Ciudad de México. No debe consultar ni referenciar programas de otras instituciones o entidades federativas. \\
+\rowcolor{filaAlterna}
+RNF & RNF02 & Restricción de áreas de conocimiento &
+El cuestionario y los modelos deben estar acotados a las tres áreas del IPN: Ingeniería y Ciencias Físico-Matemáticas, Ciencias Médico-Biológicas y Ciencias Sociales y Administrativas. El sistema no debe procesar evaluaciones fuera de estas áreas. \\
+RNF & RNF03 & Cobertura completa de carreras por área &
+El sistema debe incluir la totalidad de las carreras vigentes de cada área: 43 en el área 1, 12 en el área 2 y 11 en el área 3. Cada carrera debe contar con objetivo formativo, criterio principal y exactamente un criterio de perfil por cada dimensión $R$, $I$, $S$, $E$ y $C$ activa. \\
+\rowcolor{filaAlterna}
+RNF & RNF04 & Acotamiento del modelo por área &
+Cada modelo Random Forest debe entrenarse e inferir exclusivamente sobre las carreras y criterios del área que le corresponde. No debe compartir columnas ni datos de entrenamiento con los modelos de otras áreas. Un score de afinidad de un área no es comparable directamente con el de otra. \\
 
-RNF & 2.3 & Uso de datos personales &
-Los datos se usan solo con fines estadísticos. Capturarlos no crea una cuenta. \\
+%% ── RNF10–RNF22: Usabilidad, accesibilidad, coherencia visual y confiabilidad ─
+RNF & RNF10 & Navegación secuencial &
+El flujo del cuestionario debe seguir un orden fijo de cinco etapas: introducción, datos personales, valoración de objetivos, cuestionario RIASEC y resultados. No debe ser posible saltar etapas ni retroceder a una etapa ya enviada. \\
+\rowcolor{filaAlterna}
+RNF & RNF11 & Persistencia local del progreso &
+El sitio debe guardar el avance completo del aspirante en el almacenamiento local del navegador. Si la página se recarga, el sistema debe restaurar el estado sin pérdida de datos. \\
+RNF & RNF12 & Prevención de envíos duplicados &
+Una vez enviada la evaluación, el sistema debe impedir que el aspirante la envíe nuevamente desde la misma sesión. Si existe un UUID almacenado, solo deben ser accesibles las pantallas de espera y resultados. \\
+\rowcolor{filaAlterna}
+RNF & RNF13 & Indicador de progreso &
+La interfaz debe mostrar en todo momento un indicador visual del avance dentro de la etapa actual y dentro del flujo general, de forma minimalista y sin interrumpir la lectura. \\
+RNF & RNF14 & Avatar acompañante &
+La interfaz debe incluir un avatar que acompañe al aspirante durante todo el cuestionario con mensajes contextuales en cada etapa. El avatar debe adaptar sus acentos de color según el área seleccionada. \\
+\rowcolor{filaAlterna}
+RNF & RNF15 & Paleta de colores y tipografía &
+La interfaz debe usar la paleta definida en la investigación de UI/UX: Violeta \texttt{\#7C3AED}, Magenta \texttt{\#E879F9}, Cian \texttt{\#22D3EE}, Fondo \texttt{\#F9FAFC} y Texto \texttt{\#0F172A}. Las tipografías principales son Inter y Bricolage Grotesque. \\
+RNF & RNF16 & Diseño responsivo &
+La interfaz debe funcionar correctamente en dispositivos móviles y de escritorio, adaptando el diseño al tamaño de pantalla sin pérdida de funcionalidad ni legibilidad. \\
+\rowcolor{filaAlterna}
+RNF & RNF17 & Accesibilidad &
+El sitio debe respetar la preferencia de movimiento reducido del sistema operativo. Los mensajes de error y avisos deben incluir atributos de accesibilidad para lectores de pantalla. \\
+RNF & RNF18 & Mensajes de error comprensibles &
+Los errores devueltos por la API deben normalizarse a un formato común antes de mostrarse. Un error 422 de FastAPI debe traducirse a un mensaje legible por campo, sin exponer detalles técnicos internos. \\
+\rowcolor{filaAlterna}
+RNF & RNF19 & Tolerancia a errores de red en espera &
+La pantalla de espera debe mostrar un aviso ante un error de red y continuar consultando el estado sin detener el proceso. Las solicitudes de consulta no deben ejecutarse de forma simultánea. \\
+RNF & RNF20 & Latencia de inferencia &
+El tiempo de inferencia del clasificador para un aspirante real, una vez cargado el modelo en memoria, no debe superar 100 ms por área. \\
+\rowcolor{filaAlterna}
+RNF & RNF21 & Costo de inferencia semántica &
+El costo de una evaluación completa con JEV no debe superar 0.003 USD por aspirante en ninguna de las tres áreas. \\
+RNF & RNF22 & Confiabilidad del extractor semántico &
+Ante entradas idénticas, el extractor debe producir decisiones tipadas idénticas en ejecuciones consecutivas. La tasa de identidad debe ser del 100\,\% en al menos tres repeticiones de la misma evaluación. \\
 
-RF & 2.4 & Términos y condiciones &
-La casilla de aceptación debe iniciar desmarcada y ser obligatoria para continuar. \\
-
-RF & 3 & Selección de área &
-El aspirante debe elegir una sola área de conocimiento: Ingeniería y Ciencias Físico-Matemáticas, Ciencias Médico-Biológicas o Ciencias Sociales y Administrativas. \\
-
-RF & 4 & Valoración de objetivos &
-La plataforma debe presentar, por cada carrera del área elegida, una pregunta derivada de su objetivo formativo. El aspirante la califica de 1 a 5 y puede justificar su respuesta en texto libre. \\
-
-RNF & 4.1 & Justificación de la calificación máxima &
-Una calificación de 5 debe acompañarse de una justificación en texto libre. \\
-
-RF & 5 & Cuestionario RIASEC &
-La plataforma debe presentar una pregunta por dimensión RIASEC del área. Cada pregunta ofrece habilidades para seleccionar, tomadas de los perfiles de las carreras, y una pregunta abierta. \\
-
-RNF & 5.1 & Selección de habilidades &
-En cada dimensión debe seleccionarse al menos una habilidad, y la respuesta abierta no puede quedar vacía. Las respuestas insuficientes se notifican sin interpretarlas como ausencia de habilidades. \\
-
-RF & 6 & Resultados &
-La plataforma debe mostrar las tres carreras con mayor porcentaje de coincidencia, ordenadas de mayor a menor, con sus escuelas y un botón para descargar el reporte. \\
-
-RNF & 6.1 & Umbral de coincidencia &
-Si ninguna carrera supera el 50\,\% de coincidencia, debe mostrarse un mensaje de resultado no concluyente con las opciones ``Intentar nuevamente'' y ``Elegir otra área''. \\
-
-RI & 6.2 & Pantalla de resultados &
-La pantalla debe mostrar las carreras, el porcentaje de coincidencia, las escuelas y el botón ``Descargar reporte''. \\
+%% ── RNF24–RNF26: Límite de recomendaciones y carácter orientador ──────────────
+\rowcolor{filaAlterna}
+RNF & RNF24 & Límite de tres recomendaciones &
+El sistema debe presentar exactamente tres carreras como resultado de cada evaluación, seleccionadas por el constructor a partir del ranking completo del clasificador. Este límite es una decisión de presentación orientada a evitar sobrecarga de información. \\
+RNF & RNF25 & Aviso de baja coincidencia &
+Si la carrera con mayor afinidad obtiene un porcentaje inferior al 60\,\%, el sitio debe mostrar un aviso de resultado no concluyente y ofrecer las opciones de intentar nuevamente o elegir otra área. El constructor siempre persiste las tres primeras carreras; la verificación del umbral es responsabilidad exclusiva del sitio. \\
+\rowcolor{filaAlterna}
+RNF & RNF26 & Carácter orientador de las recomendaciones &
+El sistema debe comunicar explícitamente en la pantalla de introducción y en la de resultados que las recomendaciones son orientadoras y no sustituyen el acompañamiento de un profesional en orientación vocacional. El porcentaje de afinidad es una estimación del modelo sobre datos sintéticos y no garantiza adecuación académica ni éxito profesional. \\
 
 \end{xltabular}
 \endgroup
@@ -181,7 +265,7 @@ El sistema se divide en servicios desacoplados con una responsabilidad cada uno 
 
 \begin{figure}[H]
 \centering
-\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenes/modular.png}
+\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/modular.png}
 \caption{Diseño modular del sistema}
 \label{fig:diseno-modular}
 \end{figure}
@@ -268,7 +352,7 @@ El aspirante pasa por cinco pantallas: introducción; datos, área y términos; 
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{imagenes/website.png}
+\includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{imagenesFinal/website.png}
 \caption{Diagrama de flujo del sitio web}
 \label{fig:flujo-website}
 \end{figure}
@@ -278,7 +362,7 @@ La API expone cuatro operaciones: lista de áreas, preguntas de un área, recepc
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.88\textwidth,height=0.55\textheight,keepaspectratio]{imagenes/api.png}
+\includegraphics[width=0.88\textwidth,height=0.55\textheight,keepaspectratio]{imagenesFinal/api.png}
 \caption{Diagrama de la API}
 \label{fig:flujo-api}
 \end{figure}
@@ -288,7 +372,7 @@ El extractor lee el \texttt{ExtractorEvent}, arma un prompt con las respuestas d
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.60\textwidth,height=0.62\textheight,keepaspectratio]{imagenes/extractor.png}
+\includegraphics[width=0.60\textwidth,height=0.62\textheight,keepaspectratio]{imagenesFinal/extractor.png}
 \caption{Diagrama de flujo del extractor}
 \label{fig:flujo-extractor}
 \end{figure}
@@ -298,7 +382,7 @@ El clasificador lee el \texttt{ClassifierEvent}, arma el vector de característi
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.82\textwidth,height=0.60\textheight,keepaspectratio]{imagenes/classifier.png}
+\includegraphics[width=0.82\textwidth,height=0.60\textheight,keepaspectratio]{imagenesFinal/classifier.png}
 \caption{Diagrama de flujo de clasificación y construcción de la respuesta}
 \label{fig:flujo-classifier}
 \end{figure}
@@ -337,27 +421,31 @@ La información se almacena en una base de datos relacional llamada Athena, en P
 
 \begin{figure}[H]
 \centering
-\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenes/baseDatosathena.png}
+\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/baseDatosathena.png}
 \caption{Diagrama entidad-relación de la base de datos Athena}
 \label{fig:arquitectura-base-datos}
 \end{figure}
 
 \subsection{Arquitectura de software}
-La arquitectura es de microservicios desacoplados que se comunican por eventos a través de Redis (figura~\ref{fig:arquitectura-software}). Las tareas pesadas, como consultar a Jev o aplicar el modelo, no bloquean a la API, que responde al sitio en cuanto registra la solicitud. Redis se usa mediante flujos (\textit{streams}) con grupos de consumo~\cite{RedisStreams}, de modo que cada evento se entrega a un solo consumidor del servicio.
+El sistema se organiza en partes independientes que realizan una sola actividad dentro del proceso (figura~\ref{fig:arquitectura-software}). El sitio web presenta las preguntas y recibe las respuestas. La API registra la evaluación y entrega los resultados. El módulo extractor analiza las respuestas; el clasificador calcula la afinidad de las carreras; y el constructor selecciona las tres opciones que se mostrarán al aspirante.
+
+Cada parte entrega su resultado a la siguiente mediante una lista de espera administrada por Redis. De esta manera, una parte puede tardar sin impedir que el sitio confirme la recepción de la evaluación. Si una etapa presenta un problema, las demás continúan disponibles y el proceso puede repararse sin volver a construir todo el sistema.
 
 \begin{figure}[H]
 \centering
-\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenes/arquitectura.png}
+\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/arquitectura.png}
 \caption{Arquitectura de software orientada a eventos}
 \label{fig:arquitectura-software}
 \end{figure}
 
 \subsection{Arquitectura de nube}
-El despliegue objetivo corre en Google Cloud dentro de una red privada virtual (VPC), como se muestra en la figura~\ref{fig:arquitectura-nube}. Los servicios se ejecutan como contenedores en Google Kubernetes Engine. La base de datos se aloja en Cloud SQL para PostgreSQL y el orquestador en Memorystore para Redis. Solo el sitio web y la API son accesibles desde internet, a través de un balanceador HTTPS. La comunicación interna usa direcciones privadas.
+El sistema está diseñado para operar en Google Cloud, como se muestra en la figura~\ref{fig:arquitectura-nube}. Las partes del sistema se ejecutan dentro de una red privada mediante contenedores administrados por Google Kubernetes Engine. La información académica y las respuestas se conservan en una base de datos PostgreSQL administrada por el servicio Cloud SQL.
+
+Redis mantiene la comunicación entre las partes del sistema y funciona como un área de espera para las evaluaciones. El sitio web y la API son los únicos componentes accesibles desde Internet. Los demás componentes permanecen protegidos dentro de la red privada y solo pueden comunicarse entre sí.
 
 \begin{figure}[H]
 \centering
-\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenes/infraestructura.png}
+\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/infraestructura.png}
 \caption{Arquitectura de infraestructura y despliegue en la nube}
 \label{fig:arquitectura-nube}
 \end{figure}

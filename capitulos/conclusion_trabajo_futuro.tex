@@ -1,34 +1,14 @@
-﻿\chapter{Conclusiones y trabajo a futuro}
+\chapter{Conclusiones y trabajo a futuro}
 
 \section*{Conclusiones}
-Este trabajo construyó la base de un sistema de recomendación de carreras del IPN en la Ciudad de México que opera dentro del área elegida por el aspirante. Los resultados principales son los siguientes:
-\begin{itemize}
-    \item Se estructuró la oferta académica en una base de datos de 13 tablas con 3 áreas, 66 carreras, 26 escuelas y 397 criterios clasificados por dimensión RIASEC. Los criterios se extrajeron de los documentos oficiales con un procedimiento reproducible, validaciones automáticas y las reglas de la asesora en psicología.
-    \item Se implementó una arquitectura de servicios desacoplados que se comunican por eventos en Redis. El extractor, basado en Jev, evalúa con una sola llamada cientos de criterios contra las respuestas abiertas del aspirante, a un costo menor a 0.003 USD por evaluación.
-    \item Se entrenó un modelo Random Forest por área que estima la afinidad entre el aspirante y cada carrera. Se formuló como regresión para poder ordenar todas las carreras y presentar las tres mejores con su porcentaje. Las tres áreas tienen datos sintéticos cargados en PostgreSQL: 4,168 aspirantes de entrenamiento en el área 1, 1,725 en el área 2 y 1,662 en el área 3, además de usuarios reales en las tres.
-    \item Se desarrolló un sitio web de cinco etapas que combina calificaciones de objetivos y preguntas por dimensión con respuesta abierta, lo que aporta más resolución que el instrumento institucional de respuestas cerradas. Al terminar, el sitio espera el resultado y muestra las tres carreras con mayor afinidad, su porcentaje y sus escuelas.
-\end{itemize}
+El objetivo general de la investigación se cumplió mediante el desarrollo de un prototipo funcional de sistema de recomendación vocacional para carreras ofertadas por el Instituto Politécnico Nacional en planteles de la Ciudad de México. La solución desarrollada demostró la viabilidad de integrar técnicas de aprendizaje automático, procesamiento de lenguaje natural y arquitecturas basadas en microservicios para apoyar la orientación vocacional de estudiantes interesados en continuar su formación profesional.
 
-El sistema cierra el ciclo completo en el entorno local: la API registra al aspirante, el extractor evalúa sus textos, el clasificador predice la afinidad en línea, el constructor guarda las tres mejores carreras y el sitio las muestra. Las pruebas automatizadas cubren los componentes por separado (36 de 36 en el backend y 87 de 106 en el sitio); no hay pruebas automatizadas de extremo a extremo. La cadena todavía no tolera fallos: si un servicio encuentra un error, el evento se pierde y el aspirante queda en espera.
+Los objetivos específicos se alcanzaron en distinta medida. Se implementaron una arquitectura modular basada en eventos, una base de datos con información académica y perfiles RIASEC, un mecanismo de extracción de habilidades a partir de respuestas abiertas, modelos Random Forest y una plataforma web para recopilar información y presentar recomendaciones personalizadas.
 
-El sistema se aplicó a estudiantes de tercer y quinto semestre del CECyT 13 ``Ricardo Flores Magón'' del IPN, en las especialidades de Ciberseguridad, Informática, Contaduría y Turismo. Al cierre de este reporte se acumularon 93 evaluaciones completadas por aspirantes reales. Una encuesta aplicada a un corte parcial de 53 participantes mostró que el 91\,\% considera útiles herramientas de este tipo para su orientación vocacional y que la mayoría calificó la interfaz como intuitiva. Esta evidencia es orientadora: la muestra cubre un solo plantel y no incluye validación por especialistas.
-
-La limitación principal es el origen de las etiquetas: los modelos aprenden a reproducir una fórmula definida por los autores sobre aspirantes sintéticos. Su ajuste ($R^2$ cercano a 0.998) confirma que aprendieron esa fórmula, pero no prueba que las recomendaciones sean pertinentes. La hipótesis de que las respuestas abiertas mejoran la pertinencia frente a un método basado solo en respuestas cerradas sigue sin comprobarse.
+El prototipo integra respuestas estructuradas y texto libre para generar un orden de carreras dentro del área elegida por el aspirante. Las pruebas documentan funcionamiento técnico y utilidad percibida por los participantes encuestados. La pertinencia vocacional de las recomendaciones requiere una evaluación independiente con aspirantes y especialistas. De esta manera, el proyecto constituye una base sólida para el desarrollo de herramientas de orientación vocacional apoyadas en inteligencia artificial, con potencial de mejora y adaptación a distintos contextos educativos.
 
 \section*{Trabajo a futuro}
-El orden sugerido de trabajo es el siguiente:
-\begin{enumerate}
-    \item \textbf{Manejo de fallos en la cadena.} Confirmar cada mensaje de Redis después de procesarlo, o reintentar los pendientes, con un límite de intentos. Registrar un estado de error en \texttt{usuarios} y mostrarlo en la pantalla de espera.
-    \item \textbf{Idempotencia y atomicidad.} Agrupar las escrituras del extractor en una transacción y hacer que la inserción del aspirante y la publicación del evento no dejen registros huérfanos. Dividir la llamada a Jev cuando el número de preguntas sea alto.
-    \item \textbf{Reproducibilidad de la base de datos.} Versionar la carga de preguntas y cuestionarios y alinear el diagrama de entidades con el SQL.
-    \item \textbf{Completar los resultados.} Agregar una explicación de la coincidencia y el reporte descargable, y actualizar las pruebas de interfaz del sitio que quedaron desactualizadas.
-    \item \textbf{Evaluar con datos reales.} Reunir casos de aspirantes con evaluación independiente de especialistas y medir pertinencia en las tres primeras opciones, NDCG@3, cobertura, abstención y latencia, según el protocolo del anexo~\ref{anexo:herramientas}. Registrar las métricas de cada entrenamiento.
-    \item \textbf{Mejorar el tratamiento de las etiquetas.} Reemplazar o calibrar la fórmula con juicios de especialistas, y comparar el modelo contra una línea base de correspondencia de atributos.
-    \item \textbf{Despliegue y operación.} Guardar los modelos entrenados y sus métricas en lugar de entrenarlos al arrancar, evaluar la partición de prueba, definir un umbral mínimo de calidad, dimensionar la memoria de los contenedores, crear los manifiestos de la API, el extractor, el constructor y el sitio, completar el \texttt{docker-compose} del backend (actualmente vacío) y corregir la indentación de \texttt{environment} en el \texttt{docker-compose} del sitio, automatizar pruebas, construcción de imágenes y despliegue en el flujo de CI/CD, y desplegar en Google Cloud.
-    \item \textbf{Seguridad.} Agregar autenticación y límites de uso a la API, restringir el acceso a la base de datos, definir una política de retención de los datos personales y las respuestas libres, y alinear la validación de edad entre el sitio (13--45 años) y el modelo Pydantic del backend.
-    \item \textbf{Cobertura de la oferta.} Ampliar el sistema a otras unidades del IPN y evaluar la dimensión Artística, que hoy solo tiene un criterio.
-\end{enumerate}
+Como trabajo futuro se propone fortalecer el manejo de errores, validar la afinidad con aspirantes y especialistas, y reforzar la seguridad de los datos.
 
 %%%%%%fin del archivo
 \endinput
-

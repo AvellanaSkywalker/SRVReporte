@@ -51,14 +51,7 @@ Los resultados de ambos modelos se compararon criterio a criterio por carrera. C
 
 \section{Resultado consolidado}
 
-El resultado final se consolidó en un archivo Excel con las tres hojas requeridas. La figura~\ref{fig:criterios-final-anexo} muestra la hoja \texttt{criterios} del archivo consolidado, con las pestañas \texttt{fuentes} y \texttt{cobertura\_riasec} visibles al pie.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{imagenesFinal/finalcri.png}
-\caption{Hoja \texttt{criterios} del archivo Excel consolidado. Columnas visibles: \texttt{carrera\_id}, \texttt{type\_id}, \texttt{riasec\_id}, \texttt{desc\_criterio}, \texttt{resumen\_criterio}, \texttt{origen} y \texttt{fuente\_id}. Las pestañas \texttt{fuentes} y \texttt{cobertura\_riasec} aparecen al pie de la hoja.}
-\label{fig:criterios-final-anexo}
-\end{figure}
+El resultado final se consolidó en un archivo Excel con las tres hojas requeridas. La hoja \texttt{criterios}, junto con las pestañas \texttt{fuentes} y \texttt{cobertura\_riasec}, se muestra en la figura~\ref{fig:criterios-final} del capítulo de desarrollo.
 
 \section{Persistencia en la base de datos}
 Los criterios validados se insertaron en la tabla \texttt{criterios} de PostgreSQL, vinculados a las tablas \texttt{carreras}, \texttt{tipos\_criterio} y \texttt{tipos\_riasec}. La carga verifica antes de escribir que existan 66 carreras, 331 criterios de perfil y 66 principales, y que no haya claves duplicadas. El origen de cada criterio (perfil, internet o contingencia) se guarda en el campo \texttt{type\_extraction}. Estos criterios sirvieron para generar los aspirantes sintéticos y para entrenar los modelos Random Forest.

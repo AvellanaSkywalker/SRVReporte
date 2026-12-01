@@ -508,6 +508,8 @@
 %\setcounter{figure}{N}
   \setcounter{chapter}{0}%
   \setcounter{section}{0}%
+  \@mainmattertrue
+  \setcounter{secnumdepth}{0}%
   \gdef\@chapapp{\anexoname}%
   \gdef\thechapter{\@Alph\c@chapter}}
 \setlength\arraycolsep{5\p@}

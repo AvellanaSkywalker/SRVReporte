@@ -17,7 +17,7 @@ Los requerimientos se codifican de la siguiente forma:
     \item \textbf{RF:} requisito funcional. \qquad \textbf{RNF:} requisito no funcional.
     \item \textbf{RI:} requisito de interfaz. \qquad \textbf{RIM:} requisito de implementación.
 \end{itemize}
-Constituyen la línea base de diseño. Su grado de cumplimiento se evalúa en el capítulo de pruebas y resultados (tabla~\ref{tab:cumplimiento-formal}).
+Constituyen la línea base de diseño. Su grado de cumplimiento se evalúa en el capítulo de pruebas y resultados.
 
 \begin{table}[H]
 \centering
@@ -157,7 +157,7 @@ El aspirante debe elegir exactamente una de las tres áreas de conocimiento del 
 RF & RF06 & Valoración de objetivos &
 La plataforma debe presentar, por cada carrera del área elegida, una pregunta derivada de su objetivo formativo. El aspirante la califica de 1 a 5 en bloques de seis preguntas. \\
 RF & RF07 & Cuestionario RIASEC &
-La plataforma debe presentar una pregunta por cada dimensión RIASEC activa del área. Cada pregunta ofrece entre 1 y 11 habilidades para seleccionar y un campo de respuesta abierta obligatorio. \\
+La plataforma debe presentar una pregunta por cada dimensión RIASEC activa del área. Cada pregunta ofrece las habilidades correspondientes a los criterios del área en esa dimensión y permite seleccionar entre 1 y 5, además de incluir un campo de respuesta abierta obligatorio. \\
 \rowcolor{filaAlterna}
 RF & RF08 & Envío de evaluación &
 Al completar todas las etapas, la plataforma debe enviar las respuestas a la API, conservar el UUID recibido en el navegador y mostrar una pantalla de espera. \\
@@ -174,10 +174,10 @@ El extractor debe consultar los criterios del área desde la base de datos y agr
 RF & RF30 & Construcción del contexto semántico &
 El extractor debe construir un contexto JSON que combine los textos de justificación de objetivos, las respuestas abiertas por dimensión y los criterios seleccionados como prioritarios, de modo que cada criterio quede emparejado con el texto que debe evaluarlo. \\
 RF & RF31 & Envío de decisiones tipadas a JEV &
-El extractor debe enviar el contexto y las preguntas tipadas a JEV en una sola llamada HTTP. Las preguntas de coincidencia usan escala de seis niveles (0, 20, 40, 60, 80 y 100); las de repetición son booleanas. La llamada tiene un límite de 30 segundos. \\
+El extractor debe enviar el contexto y las preguntas tipadas a JEV en una sola llamada HTTP. Cada puntuación de coincidencia es numérica en el rango $[0,5]$ y puede ser fraccionaria; las respuestas de repetición son booleanas. La llamada tiene un límite de 30 segundos. \\
 \rowcolor{filaAlterna}
 RF & RF32 & Validación y normalización de respuestas &
-El extractor debe validar que cada respuesta de JEV tenga el tipo, rango y formato esperados. Los scores se dividen entre 100 para obtener valores en $[0,1]$. Una respuesta con tipo incorrecto, valor fuera de rango o ausente debe producir un error, no convertirse en cero. \\
+El extractor debe validar que cada respuesta de JEV tenga el tipo, rango y formato esperados. Cada puntuación numérica en $[0,5]$ se transforma en un porcentaje entero mediante $\operatorname{round}(score / 5 \times 100)$ y se normaliza a $[0,1]$ para persistirla. Una respuesta con tipo incorrecto, valor fuera de rango o ausente debe producir un error, no convertirse en cero. \\
 RF & RF33 & Persistencia de coincidencias y puntajes &
 El extractor debe guardar en \texttt{puntaje\_objetivo} la calificación normalizada de cada objetivo y en \texttt{usuario\_criterio} la coincidencia y repeticiones de cada criterio: criterio marcado con \texttt{porc\_coincidencia = 1.0}; criterio no marcado con coincidencia $\geq 60$ con su valor normalizado; criterio principal sin justificación con valor 0.0. Al terminar debe actualizar el estado del usuario a 2. \\
 \rowcolor{filaAlterna}
@@ -194,12 +194,12 @@ RF & RF52 & Justificación opcional con calificación baja &
 Cuando el aspirante asigna una calificación de 1, 2 o 3 a un objetivo, el campo de justificación debe permanecer visible pero opcional. El sistema no debe interpretar su ausencia como evidencia negativa del criterio. \\
 \rowcolor{filaAlterna}
 RF & RF53 & Tratamiento del criterio principal sin justificación &
-Cuando un objetivo no tiene justificación, el extractor debe persistir \texttt{porc\_coincidencia = 0.0} para el criterio principal de esa carrera. El clasificador debe fijar \texttt{p = 0} cuando \texttt{o < 0.75}, tanto en entrenamiento como en inferencia. \\
+Cuando un objetivo no tiene justificación, el extractor debe persistir \texttt{porc\_coincidencia = 0.0} para el criterio principal de esa carrera. El clasificador debe fijar $P = 0$ cuando $O < 0.75$ en los vectores de características de entrenamiento e inferencia. \\
 RF & RF54 & Descarte de objetivos sin pregunta &
 Las carreras que no tengan una pregunta de objetivo definida en la base de datos deben descartarse silenciosamente. El clasificador las recibe con \texttt{o = 0} y las incluye en el ranking sin bloquear el proceso. \\
 \rowcolor{filaAlterna}
 RF & RF55 & Consistencia entre entrenamiento e inferencia &
-La regla de fijar \texttt{p = 0} cuando \texttt{o < 0.75} debe aplicarse de forma idéntica durante la construcción del vector de entrenamiento y durante la inferencia. Una prueba unitaria debe verificar que ambos vectores producen el mismo resultado ante la misma entrada. \\
+La regla de fijar $P = 0$ cuando $O < 0.75$ debe aplicarse de forma idéntica en los vectores de características de entrenamiento e inferencia. Una prueba unitaria debe verificar que ambos vectores producen el mismo resultado ante la misma entrada. \\
 
 %% ── RNF01–RNF04: Cobertura académica ─────────────────────────────────────────
 RNF & RNF01 & Restricción institucional y geográfica &
@@ -220,7 +220,7 @@ El flujo del cuestionario debe seguir un orden fijo de cinco etapas: introducci�
 RNF & RNF11 & Persistencia local del progreso &
 El sitio debe guardar el avance completo del aspirante en el almacenamiento local del navegador. Si la página se recarga, el sistema debe restaurar el estado sin pérdida de datos. \\
 RNF & RNF12 & Prevención de envíos duplicados &
-Una vez enviada la evaluación, el sistema debe impedir que el aspirante la envíe nuevamente desde la misma sesión. Si existe un UUID almacenado, solo deben ser accesibles las pantallas de espera y resultados. \\
+Una vez enviada la evaluación, el sistema debe impedir que el aspirante la envíe nuevamente desde la misma sesión. Si existe un UUID almacenado, deben permanecer accesibles las pantallas de inicio, espera y resultados; los intentos de acceder a las etapas de captura deben redirigirse a la pantalla de espera. \\
 \rowcolor{filaAlterna}
 RNF & RNF13 & Indicador de progreso &
 La interfaz debe mostrar en todo momento un indicador visual del avance dentro de la etapa actual y dentro del flujo general, de forma minimalista y sin interrumpir la lectura. \\
@@ -250,7 +250,7 @@ Ante entradas idénticas, el extractor debe producir decisiones tipadas idéntic
 %% ── RNF24–RNF26: Límite de recomendaciones y carácter orientador ──────────────
 \rowcolor{filaAlterna}
 RNF & RNF24 & Límite de tres recomendaciones &
-El sistema debe presentar exactamente tres carreras como resultado de cada evaluación, seleccionadas por el constructor a partir del ranking completo del clasificador. Este límite es una decisión de presentación orientada a evitar sobrecarga de información. \\
+El constructor debe seleccionar y persistir las tres carreras con mayor afinidad a partir del ranking completo del clasificador. El sitio debe mostrarlas cuando la afinidad máxima sea de al menos 60\,\%; en caso contrario, debe presentar el aviso de resultado no concluyente definido en RNF25, sin mostrar las tarjetas de las carreras. El límite de tres recomendaciones busca evitar sobrecarga de información. \\
 RNF & RNF25 & Aviso de baja coincidencia &
 Si la carrera con mayor afinidad obtiene un porcentaje inferior al 60\,\%, el sitio debe mostrar un aviso de resultado no concluyente y ofrecer las opciones de intentar nuevamente o elegir otra área. El constructor siempre persiste las tres primeras carreras; la verificación del umbral es responsabilidad exclusiva del sitio. \\
 \rowcolor{filaAlterna}
@@ -276,17 +276,16 @@ El sistema se divide en servicios desacoplados con una responsabilidad cada uno 
     \item \textbf{Orquestador (Redis):} bus de eventos entre servicios. Cada servicio lee de su propio flujo y publica en el del siguiente.
     \item \textbf{Extractor:} servicio que consulta el modelo de decisiones Jev para medir la coincidencia entre las respuestas del aspirante y los criterios de las carreras.
     \item \textbf{Clasificador:} servicio que aloja un modelo Random Forest por área y estima la afinidad del aspirante con cada carrera.
-    \item \textbf{Constructor de respuesta:} servicio que ordena las afinidades, aplica el umbral mínimo, selecciona las tres mejores carreras y agrega sus escuelas.
+    \item \textbf{Constructor de respuesta:} servicio que ordena las afinidades, persiste las tres mejores carreras y agrega sus escuelas. No aplica el umbral de presentación del 60\,\%, que corresponde al sitio web.
     \item \textbf{Base de datos Athena:} PostgreSQL con la oferta académica, los criterios, las respuestas procesadas y los resultados.
 \end{itemize}
 
 \section{Diseño detallado}
 
 \subsection{Instrumento de captura}
-El cuestionario sustituye las 100 afirmaciones cerradas del instrumento institucional por dos bloques que se complementan. Ambos se ajustan al área elegida y se alimentan de los documentos oficiales de cada carrera.
 
 \noindent\textbf{1. Valoración de objetivos.}\par\smallskip
-Cada carrera aporta una pregunta derivada de su objetivo formativo. El aspirante la califica de 1 a 5 y, si lo desea, justifica su respuesta. Con 5 la justificación es obligatoria. Las preguntas se muestran en bloques de seis para limitar la carga cognitiva. El área 1 tiene 43 preguntas, el área 2 tiene 12 y el área 3 tiene 11.
+Cada carrera aporta una pregunta derivada de su objetivo formativo. El aspirante la califica de 1 a 5 y, si lo desea, justifica su respuesta. Con 4 o 5 la justificación es obligatoria. Las preguntas se muestran en bloques de seis para limitar la carga cognitiva. El área 1 tiene 43 preguntas, el área 2 tiene 12 y el área 3 tiene 11.
 
 \noindent\textbf{2. Cuestionario RIASEC.}\par\smallskip
 Se presenta una pregunta por dimensión RIASEC. Cada una ofrece una lista de habilidades, con el resumen del criterio de cada carrera del área, y una pregunta abierta. El aspirante marca las habilidades en las que se reconoce y describe en texto libre su experiencia con ellas. Las habilidades marcadas se tratan como prioritarias. El texto abierto sirve para verificar que la habilidad declarada tenga respaldo y para detectar coincidencias con criterios que el aspirante no marcó.
@@ -297,9 +296,15 @@ El modelo de Holland~\cite{Holland1997} agrupa intereses y actividades en seis d
 Cada carrera tiene un criterio principal, que resume su habilidad central, y un criterio de perfil por dimensión. Los criterios se extraen de los documentos oficiales y se clasifican por dimensión con las reglas definidas por la asesora en psicología, Lic. Paola Alejandra Luna Cabrera (anexo~\ref{anexo:extraccion}). La dimensión $A$ casi no aparece en los documentos y solo se registró en una carrera del área 2. Por esa razón el modelo de afinidad usa las dimensiones $R$, $I$, $S$, $E$ y $C$.
 
 \subsection{Modelo de afinidad}
+En el sistema propuesto, la afinidad se entiende como un índice de correspondencia entre la valoración de los objetivos formativos por parte del aspirante, sus habilidades y experiencias declaradas, y los criterios asociados a cada carrera. El propósito es ordenar alternativas dentro del área elegida, considerando tanto el interés por la formación ofrecida como la correspondencia con el perfil declarado. Este índice no representa una probabilidad de éxito académico ni acredita el dominio de las competencias de ingreso o egreso.
+
 Para cada área se entrena un modelo Random Forest~\cite{Breiman2001}. El modelo no asigna una clase por aspirante: estima un índice de afinidad entre 0 y 1 para cada par aspirante-carrera. Este diseño permite ordenar todas las carreras del área y entregar las tres mejores con su porcentaje, algo que una etiqueta única no ofrece. Por esto la tarea se formula como regresión de la afinidad y la clasificación de carreras resulta de ordenar los índices.
 
+Random Forest resulta adecuado como candidato para este experimento porque trabaja con características estructuradas y permite aproximar relaciones no lineales e interacciones entre variables mediante un conjunto de árboles de decisión. En su variante de regresión, combina las predicciones de los árboles mediante un promedio para obtener una salida continua~\cite{Breiman2001}. Estas propiedades son compatibles con la representación de cada par aspirante-carrera y con la estimación del índice necesario para ordenar las alternativas. Su utilización permite estudiar la aproximación supervisada de la hipótesis de afinidad; no establece que sea el único método posible ni demuestra superioridad frente al cálculo directo de la fórmula.
+
 Cada fila de entrada corresponde a una carrera evaluada para un aspirante y contiene las variables de la tabla~\ref{tab:features}, además de una codificación \textit{one-hot} de la carrera. El número de columnas depende del área: 55 en el área 1 (43 carreras y 12 variables), 24 en el área 2 y 23 en el área 3.
+
+La afinidad se define como la combinación ponderada de la intención declarada, la coherencia argumentativa y la alineación de habilidades. La intención declarada corresponde a la calificación del objetivo ($O$), la coherencia argumentativa a la coincidencia con su justificación ($P$) y la alineación de habilidades a las coincidencias y repeticiones por dimensión ($m_k$ y $r_k$).
 
 \begin{table}[H]
 \centering
@@ -324,7 +329,9 @@ $r_k$ & Repeticiones del criterio de la dimensión $k$ & Extractor: selección e
 Con $k \in \{R, I, S, E, C\}$ se obtienen 12 variables por carrera. Las coincidencias $m_k$ y $P$ se expresan entre 0 y 1.
 
 \subsection{Datos de entrenamiento}
-No existen registros históricos que relacionen las respuestas de aspirantes con la carrera que les convino. Por ello el modelo se entrena con aspirantes sintéticos, generados a partir de los criterios de cada carrera, y con una etiqueta calculada mediante una fórmula determinista. Con $\bar{a}_k$ el ajuste por repetición de la dimensión $k$:
+Ante la falta de registros disponibles para el proyecto que relacionaran perfiles individuales con evaluaciones de afinidad por carrera, se definió una hipótesis de afinidad expresada mediante una fórmula determinista. Esta hipótesis combina la valoración de los objetivos formativos, la correspondencia de su justificación con el criterio principal y las coincidencias con los criterios de habilidades. La fórmula establece el valor esperado para cada par aspirante-carrera sintético y permite evaluar en qué medida el modelo aprende esa relación. Sus ponderaciones representan decisiones de diseño, cuya pertinencia vocacional no se considera demostrada por el ajuste del modelo.
+
+Con $\bar{a}_k$ el ajuste por repetición de la dimensión $k$:
 \begin{equation}
 \bar{a}_k =
 \begin{cases}
@@ -378,7 +385,7 @@ El extractor lee el \texttt{ExtractorEvent}, arma un prompt con las respuestas d
 \end{figure}
 
 \noindent\textbf{4. Clasificador y constructor de respuesta.}\par\smallskip
-El clasificador lee el \texttt{ClassifierEvent}, arma el vector de características, aplica el modelo del área elegida y publica un \texttt{ConstructorEvent} con la afinidad de cada carrera. El constructor ordena las carreras de mayor a menor y verifica que la mejor supere el 50\,\% de coincidencia. Si la supera, toma las tres primeras, agrega sus escuelas y guarda el resultado. Si no la supera, guarda el estado de clasificación fallida (figura~\ref{fig:flujo-classifier}). En ambos casos publica un \texttt{ResponseEvent} para notificar a la API.
+El clasificador lee el \texttt{ClassifierEvent}, consulta en la base de datos las coincidencias ya persistidas, arma el vector de características y aplica el modelo del área elegida. Después publica un \texttt{ConstructorEvent} con el UUID y la lista completa de carreras con su afinidad. El constructor ordena el ranking, persiste las tres carreras con mayor afinidad y actualiza el estado del usuario; no aplica un umbral de fallo. Al consultar los resultados, el sitio muestra las tres carreras si la afinidad máxima es de al menos 60\,\%; si es menor, presenta el aviso de resultado no concluyente. En ambos casos el constructor conserva las tres carreras en la base de datos (figura~\ref{fig:flujo-classifier}).
 
 \begin{figure}[H]
 \centering
@@ -402,13 +409,12 @@ Los servicios se comunican con eventos JSON tipados con Pydantic (tabla~\ref{tab
 \midrule
 \texttt{ExtractorEvent} & API $\rightarrow$ extractor & Identificadores del usuario, área, calificación y justificación de cada objetivo, habilidades marcadas y respuesta abierta por dimensión. \\
 \rowcolor{filaAlterna}
-\texttt{ClassifierEvent} & Extractor $\rightarrow$ clasificador & Usuario, área y lista de habilidades con su coincidencia y repeticiones. \\
-\texttt{ConstructorEvent} & Clasificador $\rightarrow$ constructor & Usuario y lista de carreras con su afinidad. \\
-\rowcolor{filaAlterna}
-\texttt{ResponseEvent} & Constructor $\rightarrow$ API & Usuario y hasta tres resultados con carrera, porcentaje, escuelas y posición. \\
+\texttt{ClassifierEvent} & Extractor $\rightarrow$ clasificador & UUID, identificador del usuario y área. Las coincidencias y repeticiones se consultan en la base de datos. \\
+\texttt{ConstructorEvent} & Clasificador $\rightarrow$ constructor & UUID y lista completa de carreras con su afinidad. \\
 \bottomrule
 \end{tabularx}
 \end{table}
+Aunque la biblioteca compartida define un esquema \texttt{ResponseEvent}, el flujo ejecutado no lo publica: el constructor persiste los resultados y el sitio los consulta por UUID a través de la API.
 
 \subsection{Diagrama entidad-relación}
 La información se almacena en una base de datos relacional llamada Athena, en PostgreSQL, con 13 tablas (figura~\ref{fig:arquitectura-base-datos}). Se organizan en cuatro grupos:
@@ -439,7 +445,7 @@ Cada parte entrega su resultado a la siguiente mediante una lista de espera admi
 \end{figure}
 
 \subsection{Arquitectura de nube}
-El sistema está diseñado para operar en Google Cloud, como se muestra en la figura~\ref{fig:arquitectura-nube}. Las partes del sistema se ejecutan dentro de una red privada mediante contenedores administrados por Google Kubernetes Engine. La información académica y las respuestas se conservan en una base de datos PostgreSQL administrada por el servicio Cloud SQL.
+El sistema está diseñado para operar en Google Cloud, como se muestra en la figura~\ref{fig:arquitectura-nube}. Las partes del sistema se ejecutan dentro de una red privada mediante contenedores administrados por Google Kubernetes Engine. Cada microservicio se despliega como un pod de Kubernetes; Compute Engine aporta los nodos de cómputo subyacentes del clúster, no una máquina virtual por servicio. La información académica y las respuestas se conservan en una base de datos PostgreSQL administrada por el servicio Cloud SQL.
 
 Redis mantiene la comunicación entre las partes del sistema y funciona como un área de espera para las evaluaciones. El sitio web y la API son los únicos componentes accesibles desde Internet. Los demás componentes permanecen protegidos dentro de la red privada y solo pueden comunicarse entre sí.
 

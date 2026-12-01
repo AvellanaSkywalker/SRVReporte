@@ -14,7 +14,7 @@
 \definecolor{filaAlterna}{RGB}{245, 247, 248}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 %%%%%%%%%%%%%  Datos de la Portada y acta
-\title{SISTEMA INTELIGENTE BASADO EN APRENDIZAJE AUTOMÁTICO PARA LA RECOMENDACIÓN VOCACIONAL DE CARRERAS DEL INSTITUTO POLITÉCNICO NACIONAL EN LA CIUDAD DE MÉXICO}
+\title{SISTEMA BASADO EN APRENDIZAJE AUTOMÁTICO PARA LA RECOMENDACIÓN VOCACIONAL DE CARRERAS DEL INSTITUTO POLITÉCNICO NACIONAL EN LA CIUDAD DE MÉXICO}
 \unidad{\Upiita}
 \mes{Noviembre}                               %%%% mes
 \anio{2026}                              %%%% año
@@ -166,12 +166,16 @@
 \backmatter
 \part{Anexos}
 \anexo
+% Destinos PDF exclusivos para los anexos, sin cambiar la numeración visible.
+\renewcommand{\theHchapter}{anexo.\Alph{chapter}}
+\renewcommand{\theHtable}{\theHchapter.\arabic{table}}
+\renewcommand{\theHfigure}{\theHchapter.\arabic{figure}}
 \include{apendices/anexo1}
 \include{apendices/anexo2}
 \include{apendices/anexo3}
 \newpage
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%  INDICE ALFABÉTICO%%%%%%%%%%
-\IndiceAlfabetico
+%\IndiceAlfabetico
 \end{document}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

@@ -30,7 +30,7 @@
 
 - `configuracion/`: clase auxiliar, estilos, tipografías y configuración LaTeX.
 - `logos/`: logotipos usados en la portada.
-- `imagenes/`: imágenes del documento.
+- `imagenesFinal/`: imágenes del documento.
 - `logos/`: únicamente los logotipos utilizados por la portada.
 
 ## Índice actual

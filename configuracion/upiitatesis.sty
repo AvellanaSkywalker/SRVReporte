@@ -55,6 +55,7 @@ freely copied and distributed.}
 \usepackage{fancyhdr}
 \usepackage{ifthen}
 \usepackage{geometry}
+\usepackage{float}
 \usepackage[pdftex,colorlinks=true,linkcolor=black,pdfpagelayout=TwoPageRight ,pdfstartpage=3]{hyperref}
 \usepackage{bookmark}
 \usepackage{pdflscape}
@@ -66,7 +67,6 @@ freely copied and distributed.}
 %\usepackage{appendix}
 %%% formato flotantes %%%
 \usepackage{colortbl}
-\usepackage{float}
 \usepackage{graphicx}
 \usepackage{longtable}
 \usepackage{multirow} %construction for table cells that span more
@@ -86,7 +86,7 @@ freely copied and distributed.}
 %\captionsetup[subfigure]{labelformat=simple,labelsep=colon,listofformat=subsimple}
 %\captionsetup{lofdepth=2}
 %%agrega ruta para carpeta predeterminada para imagenes
-\graphicspath{{imagenes/}}
+\graphicspath{{imagenesFinal/}}
 %%% Define todas las partes que van en la hoja de firmas y portada
 %%% \title y \author ya existen
 %%% Redefinición de numeración de secciones, variables
@@ -101,7 +101,7 @@ freely copied and distributed.}
 \def\Ipn{Instituto Polit\'ecnico Nacional}
 %\def\IPN{INSTITUTO POLIT\'ECNICO NACIONAL}
 \def\IPN{\uppercase\expandafter{\Ipn}}
-\def\upiita{Escuela Superior de Ingeniería Mecanica y Electrica Unidad Culhuac\'an}
+\def\upiita{Escuela Superior de Ingeniería Mec\'anica y El\'ectrica\\Unidad Culhuac\'an}
 \def\Upiita{\uppercase\expandafter{\upiita}}
 %\def\Upiita{UNIDAD PROFESIONAL INTERDISCIPLINARIA EN INGENIER\'IA Y TECNOLOG\'IAS AVANZADAS}
 \def\unidad#1{\gdef\@unidad{#1}}
@@ -408,7 +408,7 @@ voffset=0cm}
 \addto{\captionsspanish}{\def\listtablename{\'Indice de tablas}}
 \addto{\captionsspanish}{\def\indexname{\'Indice alfab\'etico}}
 \addto{\captionsspanish}{\def\bibname{Referencias}}
-\addto{\captionsspanish}{\def\figurename{Imagen}}
+\addto{\captionsspanish}{\def\figurename{Figura}}
 \addto{\captionsspanish}{\def\tablename{Tabla}}
 %\addto\captionsspanish{  \renewcommand\appendixname{Anexo}
 %                         \renewcommand\appendixpagename{Anexos}}
@@ -417,15 +417,15 @@ voffset=0cm}
    \pdfbookmark{Contenido}{Contenido}
 \fi\def\marcadorContenido{1}\fi \tableofcontents }
 \newcommand{\listadefiguras}{
- \ifx\marcadorFiguras\undefined \ifpdf
-  % \pdfbookmark{Indice de Figuras}{Figuras}
-\fi\listoffigures\def\marcadorFiguras{1}
-\addcontentsline{toc}{chapter}{\protect\listfigurename}\cleardoublepage\phantomsection\fi }
-\newcommand{\listadetablas}{
-\ifx\marcadorTablas\undefined \ifpdf
+\ifx\marcadorFiguras\undefined
 \cleardoublepage\phantomsection
-\fi\listoftables\def\marcadorTablas{1}
-\addcontentsline{toc}{chapter}{\protect\listtablename}\cleardoublepage\phantomsection \fi }
+\addcontentsline{toc}{chapter}{\protect\listfigurename}
+\listoffigures\def\marcadorFiguras{1}\cleardoublepage\phantomsection\fi }
+\newcommand{\listadetablas}{
+\ifx\marcadorTablas\undefined
+\cleardoublepage\phantomsection
+\addcontentsline{toc}{chapter}{\protect\listtablename}
+\listoftables\def\marcadorTablas{1}\cleardoublepage\phantomsection \fi }
 \newcommand{\IndiceAlfabetico}{
 \cleardoublepage\phantomsection\printindex
  \addcontentsline{toc}{part}{\protect\indexname}\cleardoublepage\phantomsection }%

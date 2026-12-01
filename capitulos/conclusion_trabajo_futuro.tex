@@ -1,23 +1,27 @@
-\chapter{Conclusiones y trabajo a futuro}
-
-\section*{Conclusiones}
+\chapter{Conclusiones}
 El objetivo general de la investigación se cumplió mediante el desarrollo de un prototipo funcional de sistema de recomendación vocacional para carreras ofertadas por el Instituto Politécnico Nacional en planteles de la Ciudad de México. La solución desarrollada demostró la viabilidad de integrar técnicas de aprendizaje automático, procesamiento de lenguaje natural y arquitecturas basadas en microservicios para apoyar la orientación vocacional de estudiantes interesados en continuar su formación profesional.
 
-La evaluación de los seis objetivos específicos distingue los componentes que se probaron de las condiciones que aún requieren verificación.
+Los servicios de captura, extracción y clasificación se comunicaron mediante eventos de Redis Streams. Para entregar la recomendación, el constructor guarda el resultado y el sitio lo consulta cada cinco segundos. Si un servicio falla, la evaluación puede quedar en espera.
 
-\begin{enumerate}
-\item \textbf{Arquitectura modular.} La API, el extractor, el clasificador y el constructor procesaron evaluaciones mediante eventos de Redis Streams. Cambió la entrega final: el constructor guarda el resultado y el sitio lo consulta por identificador cada cinco segundos. Si un servicio se detiene, la evaluación puede quedar en espera. El recorrido completo quedó implementado, pero la recuperación automática tras un fallo sigue pendiente.
-\item \textbf{Base de datos.} El esquema PostgreSQL integró 66 carreras, 26 escuelas y 397 criterios en 13 tablas. Así se obtuvo el catálogo centralizado previsto y se vinculó cada evaluación con sus resultados. La carga de preguntas y cuestionarios quedó sin versionar, lo que dificulta reproducir la instalación a partir del repositorio.
-\item \textbf{Extracción de habilidades.} El servicio Jev compara el texto del aspirante con criterios curriculares organizados por dimensión RIASEC. El extractor guarda coincidencias y repeticiones que alimentan al modelo de afinidad. La implementación resolvió la ponderación mediante una consulta semántica estructurada. El tamaño de la solicitud obligó a limitar la selección a cinco habilidades por dimensión. La correspondencia obtenida sigue pendiente de contraste con una valoración independiente.
-\item \textbf{Modelos de afinidad.} Se entrenaron los tres regresores Random Forest previstos, uno por área, con perfiles sintéticos. En validación, el error absoluto medio varió de 0.0108 a 0.0124 en una escala de cero a uno. El resultado acredita la aproximación a la fórmula usada para etiquetar los perfiles. La concordancia del orden de carreras con el juicio de orientadores aún requiere datos reales etiquetados. Además, el servicio vuelve a entrenar al arrancar porque los modelos no se guardan en disco.
-\item \textbf{Sitio web.} El prototipo permitió completar 93 evaluaciones. En el corte de la encuesta, 48 de 53 participantes consideraron útiles herramientas como ATHENA para su orientación. La interfaz presenta afinidades y planteles, pero quedó pendiente explicar al aspirante cómo influyó cada respuesta en su recomendación.
-\item \textbf{Integración y despliegue.} Se configuraron flujos de pruebas, construcción y publicación de imágenes. La operación documentada en el clúster local y los manifiestos de nube acreditan etapas distintas del objetivo. El límite inicial de 256 MiB resultó insuficiente frente a los 1,220 MiB de carga del modelo del área 1. El manifiesto se ajustó a 2 GiB. Quedan por verificar una ejecución completa del despliegue en nube y el consumo simultáneo de los tres modelos.
-\end{enumerate}
+La base de datos en PostgreSQL reunió 66 carreras, 26 escuelas y 397 criterios en el catálogo previsto. Quedó pendiente versionar la carga de los cuestionarios para poder reproducir la instalación desde el repositorio.
+
+El extractor utilizó Jev para relacionar las respuestas abiertas con los criterios curriculares de cada dimensión RIASEC. El tamaño de las consultas obligó a limitar la selección a cinco habilidades por dimensión. Falta contrastar las coincidencias con el juicio de especialistas.
+
+Los tres modelos Random Forest, uno por área, estimaron la afinidad de los perfiles sintéticos con un error absoluto medio de 0.0108 a 0.0124 en una escala de cero a uno. Queda por evaluar si el orden de carreras coincide con el que propondrían orientadores para aspirantes reales.
+
+El sitio web permitió completar 93 evaluaciones. De los 53 participantes encuestados, 48 consideraron útil este tipo de prueba para su orientación vocacional. La interfaz muestra las afinidades y los planteles, aunque aún falta explicar cómo influyeron las respuestas en cada recomendación.
+
+Se configuraron las pruebas y la publicación de imágenes, y se comprobó la operación en el clúster local. Durante la carga, el modelo del área 1 requirió 1,220 MiB frente a los 256 MiB previstos. El límite se elevó a 2 GiB en el manifiesto y queda por verificar el despliegue completo en la nube.
 
 \section*{Trabajo a futuro}
-Se propone incorporar un módulo que explique cada recomendación de las respuestas del aspirante. También se plantea ofrecer el envío automático de los resultados y sus explicaciones por correo electrónico a quienes lo soliciten, para que puedan consultarlos y comparar las opciones después de la sesión.
-
-Para mejorar el modelo, se propone sustituir gradualmente los perfiles sintéticos de entrenamiento por respuestas de aspirantes. Una vez evaluado el modelo con la oferta actual del Instituto Politécnico Nacional, se plantea incorporar programas de otras instituciones. Para ello será necesario caracterizar cada programa a partir de su plan de estudios y verificar la pertinencia de las recomendaciones al ampliar el catálogo.
+\phantomsection
+\addcontentsline{toc}{section}{Trabajo a futuro}
+\begin{itemize}
+\item Explicar cada recomendación a partir de las respuestas del aspirante.
+\item Enviar los resultados por correo a quienes lo soliciten.
+\item Sustituir gradualmente los perfiles sintéticos por datos reales autorizados y valorados por especialistas.
+\item Incorporar programas académicos de otras instituciones.
+\end{itemize}
 
 %%%%%%fin del archivo
 \endinput

@@ -13,7 +13,7 @@ La tabla~\ref{tab:estado-impl} sitúa cada componente en el flujo implementado y
 \toprule
 \rowcolor{encabezadoTabla} \color{white}\textbf{Componente} & \color{white}\textbf{Descripción} \\
 \midrule
-Base de datos Athena & 13 tablas, 3 áreas, 66 carreras, 26 escuelas y 397 criterios. La carga de preguntas y cuestionarios no está versionada. \\
+Base de datos & 13 tablas, 3 áreas, 66 carreras, 26 escuelas y 397 criterios. La carga de preguntas y cuestionarios no está versionada. \\
 \rowcolor{filaAlterna}
 Extracción de criterios & Pipeline con Gemini 4 Argon y GPT-6 Astra (comparación cruzada) y carga validada a PostgreSQL. \\
 Conjunto de entrenamiento & Generador sintético con 14 controles; salida guardada del área 3. Las tres áreas tienen datos cargados en PostgreSQL (tabla~\ref{tab:dataset-postgres}). \\
@@ -526,8 +526,8 @@ El diseño visual se sustenta en una investigación de UI/UX que definió una pa
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{imagenesFinal/uiuxat.jpeg}
-\caption{Especificación de UI/UX de ATHENA: paleta de colores, tipografía, componentes visuales y principios de experiencia de usuario}
+\includegraphics[width=0.88\linewidth,height=0.28\textheight,keepaspectratio]{imagenesFinal/uiuxat.jpeg}
+\caption{Diseño de la interfaz del sistema de recomendación vocacional. Paleta de colores, tipografía, componentes visuales y principios de experiencia de usuario}
 \label{fig:uiux-athena}
 \end{figure}
 

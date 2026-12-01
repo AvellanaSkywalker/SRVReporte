@@ -79,7 +79,11 @@
   \VL\VL\VL\VL\VL}
 \makeatletter
 \patchcmd{\@makeschapterhead}{\vspace*{50\p@}}{\vspace*{0\p@}}{}{}
-\patchcmd{\@makechapterhead}{\vspace*{50\p@}}{\vspace*{0\p@}}{}{}
+% Acerca la apertura del capítulo al borde superior de la página.
+\let\encabezadoCapituloOriginal\@makechapterhead
+\renewcommand{\@makechapterhead}[1]{%
+  \vspace*{-62pt}\nointerlineskip
+  \encabezadoCapituloOriginal{#1}}
 \renewcommand{\DOCH}{%
   \raggedright
   \CNV\FmN{\@chapapp}\space
@@ -91,9 +95,11 @@
 \renewcommand{\DOTIS}[1]{%
   \CTV\raggedright\FmTi{#1}\par\nobreak
   \vskip 10\p@}
+\newlength{\separacionEntradasIndice}
+\setlength{\separacionEntradasIndice}{0.3em}
 \renewcommand{\@dottedtocline}[5]{%
   \ifnum #1>\c@tocdepth\else
-    \vskip 0.3em \@plus\p@
+    \vskip \dimexpr\separacionEntradasIndice\relax \@plus\p@
     {\setlength{\@tempdima}{#3}%
      \leftskip #2\relax
      \rightskip \@tocrmarg
@@ -125,7 +131,7 @@
 \clearpage
 \phantomsection
 \addcontentsline{toc}{chapter}{Índice general}
-\tabladecontenido
+{\setlength{\separacionEntradasIndice}{0.18em}\tabladecontenido}
 \listadefiguras
 \listadetablas
 \Introduccion                                 %%%modificar archivo preliminares/introduccion.tex

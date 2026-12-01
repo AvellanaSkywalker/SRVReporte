@@ -283,7 +283,7 @@ El sistema se divide en servicios desacoplados con una responsabilidad cada uno 
     \item \textbf{Extractor:} servicio que consulta el modelo de decisiones Jev para medir la coincidencia entre las respuestas del aspirante y los criterios de las carreras.
     \item \textbf{Clasificador:} servicio que aloja un modelo Random Forest por área y estima la afinidad del aspirante con cada carrera.
     \item \textbf{Constructor de respuesta:} servicio que ordena las afinidades, persiste las tres mejores carreras y agrega sus escuelas. No aplica el umbral de presentación del 60\,\%, que corresponde al sitio web.
-    \item \textbf{Base de datos Athena:} PostgreSQL con la oferta académica, los criterios, las respuestas procesadas y los resultados.
+    \item \textbf{Base de datos:} PostgreSQL con la oferta académica, los criterios, las respuestas procesadas y los resultados.
 \end{itemize}
 
 \section{Diseño detallado}
@@ -434,7 +434,7 @@ La información se almacena en una base de datos relacional llamada Athena, en P
 \begin{figure}[!htbp]
 \centering
 \includegraphics[angle=90,height=0.68\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/baseDatosathena.png}
-\caption{Diagrama entidad-relación de la base de datos Athena}
+\caption{Diagrama entidad-relación de la base de datos del sistema}
 \label{fig:arquitectura-base-datos}
 \end{figure}
 

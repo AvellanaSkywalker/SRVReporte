@@ -18,7 +18,7 @@ La estrategia de evaluación se diseñó bajo un enfoque empírico-cuantitativo,
 \subsection{Variables del experimento}
 Para describir las condiciones de las pruebas y facilitar la interpretación de sus resultados, se formalizó la matriz de variables que intervienen en el sistema (tabla~\ref{tab:variables-experimento}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \footnotesize
 \renewcommand{\arraystretch}{0.9}
@@ -104,7 +104,7 @@ Para los modelos supervisados de regresión se emplean las métricas formales de
 \section{Consumo de tokens y análisis de costos}
 A partir de la tarifa oficial de TypeSafe AI (42 USD por cada mil millones de tokens de entrada, salida sin costo)~\cite{JevAPI2026}, se estimó el gasto del escenario de referencia por área del conocimiento del IPN (tabla~\ref{tab:costo-jev-detallada}). Las 273 preguntas del Área 1 corresponden a este escenario de costos.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -122,14 +122,14 @@ A partir de la tarifa oficial de TypeSafe AI (42 USD por cada mil millones de to
 \end{tabularx}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{imagenesFinal/grafica_costo_tokens.png}
 \caption{Comparativa de consumo de tokens y costo computacional de inferencia semántica por área}
 \label{fig:grafica_costo_tokens}
 \end{figure}
 
-Como ilustra la figura~\ref{fig:grafica_costo_tokens}, el costo de inferencia semántica para el área más demandante (Área 1, con 43 programas académicos) representa apenas 0.0021 USD por aspirante, lo que confirma que el uso de un modelo de decisiones tipadas es financieramente viable para absorber convocatorias institucionales masivas de orientación vocacional.
+En la figura~\ref{fig:grafica_costo_tokens}, el área 1 concentra el mayor consumo. Su costo estimado de 0.002105 USD por evaluación queda por debajo del límite de 0.003 USD. La estimación aplica al escenario de preguntas y a la tarifa de entrada indicados en la tabla~\ref{tab:costo-jev-detallada}.
 
 \section{Desempeño y evaluación de los modelos de afinidad (Random Forest)}
 \label{sec:modelos-afinidad}
@@ -139,7 +139,7 @@ El clasificador calcula sus métricas sobre usuarios de validación (\texttt{typ
 
 Los tres modelos supervisados se entrenaron sobre las particiones independientes correspondientes. Dado que la afinidad teórica se generó mediante una fórmula determinista que modela consistencia y contradicciones, el ensamble de árboles fue capaz de aprender la topología de la función con alta exactitud (tabla~\ref{tab:metricas-modelos-rf}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -157,21 +157,21 @@ Los tres modelos supervisados se entrenaron sobre las particiones independientes
 \end{tabularx}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.70\textwidth]{imagenesFinal/grafica_ajuste_rf.png}
 \caption{Correlación entre afinidad teórica y afinidad estimada por el modelo Random Forest}
 \label{fig:grafica_ajuste_rf}
 \end{figure}
 
-La figura~\ref{fig:grafica_ajuste_rf} muestra la correspondencia entre las afinidades teóricas y las predicciones del modelo. El $R^2 \approx 0.998$ indica un alto ajuste a las etiquetas generadas mediante la fórmula de afinidad.
+En las tres áreas el MAE quedó por debajo de la meta de 0.02. El RMSE, entre 0.0142 y 0.0168, también se expresa en unidades de afinidad y da más peso a las desviaciones grandes. La figura~\ref{fig:grafica_ajuste_rf} muestra la correspondencia entre las afinidades teóricas y las predicciones del modelo. El $R^2 \approx 0.998$ indica un alto ajuste a las etiquetas generadas mediante la fórmula de afinidad.
 
 Las métricas MAE, RMSE y $R^2$ evalúan el ajuste a las etiquetas sintéticas, pero no miden directamente la pertinencia ni la calidad del orden de las tres recomendaciones. No se reportaron métricas de ranking, como NDCG@3, ni una evaluación del orden basada en juicios independientes de especialistas. Por tanto, los resultados permiten valorar la aproximación del índice teórico, mientras que la validación vocacional permanece fuera del alcance experimental realizado.
 
 \subsection{Demanda computacional y memoria en servicio}
 Se monitoreó la memoria física en ejecución y los tiempos de convergencia del modelo (tabla~\ref{tab:recursos-modelos-detallada} y figura~\ref{fig:grafica_recursos_modelos}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -189,17 +189,19 @@ Se monitoreó la memoria física en ejecución y los tiempos de convergencia del
 \end{tabularx}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{imagenesFinal/grafica_recursos_modelos.png}
 \caption{Demanda computacional de entrenamiento y memoria RAM en servicio por área}
 \label{fig:grafica_recursos_modelos}
 \end{figure}
 
-Un hallazgo crítico derivado de esta medición es que el modelo del Área 1, debido a la dispersión de 55 columnas de entrada y 300 árboles no acotados en profundidad, demanda 665 MiB en reposo y 1.2 GiB durante la carga en memoria. Esto evidenció la necesidad imperativa de rediseñar los límites del clúster de despliegue.
+La inferencia con los modelos ya cargados tomó 57, 18 y 16 ms para las áreas 1, 2 y 3, respectivamente. Las tres mediciones quedaron por debajo del límite de 100 ms. Ese tiempo excluye la extracción semántica y la espera del sitio. Un hallazgo crítico derivado de esta medición es que el modelo del Área 1, debido a la dispersión de 55 columnas de entrada y 300 árboles no acotados en profundidad, demanda 665 MiB en reposo y 1.2 GiB durante la carga en memoria. Esto evidenció la necesidad imperativa de rediseñar los límites del clúster de despliegue.
 
 \subsection{Consistencia y reproducibilidad del conjunto sintético}
 El conjunto sintético del Área 3 (2,377 aspirantes) superó satisfactoriamente los 14 controles automatizados definidos en el generador: ausencia de valores nulos o huérfanos, integridad referencial contra el catálogo oficial, acotamiento estricto en el rango $[0, 1]$, cumplimiento estricto de las cuotas por escenario (tabla~\ref{tab:escenarios}) y partición estratificada independiente sin fuga de información (\textit{data leakage}).
+
+En el backend aprobaron los 36 casos (100\,\%) con SQLite y servicios simulados. Este resultado comprueba los contratos y la lógica en ese entorno; la recuperación ante fallos en el despliegue requiere pruebas de integración. En las pruebas del sitio se esperaba que los 106 casos aprobaran. Aprobaron 87 (82.1\,\%) y 19 quedaron sin aprobar. El resultado permite distinguir el funcionamiento observado en las evaluaciones de usuarios de la cobertura aún pendiente en las pruebas automatizadas.
 
 \section{Modificaciones y rediseño derivados de las pruebas}
 \label{sec:redisenos-derivados}
@@ -221,7 +223,7 @@ La experimentación permitió identificar fallas, cuellos de botella e inconsist
 
 La tabla~\ref{tab:cumplimiento-formal} resume el estado de cumplimiento de los requerimientos de diseño al cierre del proyecto.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.15}
@@ -291,14 +293,14 @@ El prototipo se aplicó a estudiantes del Centro de Estudios Científicos y Tecn
 
 La encuesta de retroalimentación se aplicó a un corte parcial de 53 participantes y se estructuró en dos bloques: experiencia de uso del sitio y percepción del resultado obtenido. La figura~\ref{fig:satisfaccion-sitio} muestra las distribuciones de respuesta y la figura~\ref{fig:satisfaccion-resultado} los resultados sobre utilidad percibida.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{imagenesFinal/satisfaccion_resultado.jpeg}
 \caption{Resultados de la encuesta de satisfacción aplicada a estudiantes del CECyT 13: experiencia de usuario (bloque 1) y evaluación del resultado recibido (bloque 2). Escala: nada, poco, medio, bastante, mucho.}
 \label{fig:satisfaccion-sitio}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.85\textwidth]{imagenesFinal/satisfaccion_sitio.jpeg}
 \caption{Percepción de utilidad entre los 53 participantes del corte parcial: 48 (91\,\%) consideran que pruebas como ATHENA les ayudan en su orientación vocacional; 5 (9\,\%) respondieron que no. Se recibieron 26 comentarios abiertos.}

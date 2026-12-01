@@ -1,7 +1,9 @@
 \chapter{Desarrollo del sistema}
 Este capítulo describe cómo se construyó cada componente del diseño: la base de conocimiento, el conjunto de entrenamiento, los servicios, el sitio web y la infraestructura. También indica qué partes quedaron implementadas, en qué se apartan del diseño y qué sigue pendiente.
 
-\begin{table}[H]
+La tabla~\ref{tab:estado-impl} sitúa cada componente en el flujo implementado y señala qué ocurre si falla un servicio antes de que el resultado llegue al sitio.
+
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -34,7 +36,7 @@ CI/CD & Ejecuta las pruebas configuradas, construye y publica imágenes, y despl
 \section{Flujo de extremo a extremo}
 La tabla~\ref{tab:flujo-e2e} recorre una evaluación desde que el aspirante elige su área hasta que ve sus resultados. Cada servicio deja constancia de su avance en el campo \texttt{estatus\_id} de la tabla \texttt{usuarios} (tabla~\ref{tab:estatus}). El sitio usa ese campo para saber en qué etapa va el proceso.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -60,7 +62,7 @@ La tabla~\ref{tab:flujo-e2e} recorre una evaluación desde que el aspirante elig
 \end{tabularx}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -85,14 +87,16 @@ La tabla~\ref{tab:flujo-e2e} recorre una evaluación desde que el aspirante elig
 \subsection{Documentos curriculares y catálogo}
 El conjunto documental se compone de 66 archivos PDF oficiales, uno por carrera de nivel superior del IPN en la Ciudad de México. La fuente primaria es el portal de oferta educativa del Instituto (\texttt{www.ipn.mx}), donde cada programa publica su objetivo formativo, perfil de ingreso y perfil de egreso (figura~\ref{fig:ipn-oferta-educativa}). Los documentos se organizaron en una carpeta de Google Drive y se proporcionaron a los modelos mediante recuperación aumentada por generación (RAG).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{imagenesFinal/Screenshot 2026-11-23 125448.png}
 \caption{Ejemplo de la página de oferta educativa del IPN: objetivo formativo y perfil de ingreso de Ingeniería en Computación (ESIME Culhuacán)}
 \label{fig:ipn-oferta-educativa}
 \end{figure}
 
-\begin{figure}[H]
+El perfil de egreso de la figura~\ref{fig:ipn-perfil-egreso} describe actividades que el estudiante podrá realizar al concluir la carrera. Estas descripciones aportaron evidencia para identificar dimensiones RIASEC asociadas al programa.
+
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{imagenesFinal/Screenshot 2026-11-23 125534.png}
 \caption{Perfil de egreso de Ingeniería en Computación en la página del IPN, fuente de los criterios de dimensiones RIASEC}
@@ -125,14 +129,14 @@ El prompt se ejecutó en dos modelos de inteligencia artificial distintos proces
 
 Ambos modelos recibieron el mismo prompt y los mismos documentos PDF. Las figuras~\ref{fig:criterios-modelo1} y~\ref{fig:criterios-modelo2} muestran una muestra de los resultados producidos por cada modelo para las primeras carreras del área 1.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{imagenesFinal/Screenshot 2026-10-14 122331.png}
 \caption{Muestra de criterios extraídos por el primer modelo (Gemini 4 Argon). Se observan múltiples criterios por dimensión en algunas carreras, antes de aplicar el filtro de selección.}
 \label{fig:criterios-modelo1}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{imagenesFinal/Screenshot 2026-10-14 133742.png}
 \caption{Muestra de criterios extraídos por el segundo modelo (GPT-6 Astra), con una sola fila por dimensión y columna de origen explícita.}
@@ -147,14 +151,14 @@ Los resultados de ambos modelos se compararon para verificar que las competencia
 
 El archivo Excel consolidado con las tres hojas (\texttt{criterios}, \texttt{fuentes} y \texttt{cobertura\_riasec}) se muestra en la figura~\ref{fig:criterios-final}. Los resultados quedan resumidos en la tabla~\ref{tab:criterios}. Además de los 331 criterios de perfil, cada carrera tiene un criterio principal que resume su habilidad central, lo que suma 397 criterios en total.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{imagenesFinal/finalcri.png}
 \caption{Vista del archivo Excel consolidado de criterios: hoja \texttt{criterios} con \texttt{carrera\_id}, \texttt{type\_id}, \texttt{riasec\_id}, descripción, resumen y origen; pestañas \texttt{fuentes} y \texttt{cobertura\_riasec} al pie.}
 \label{fig:criterios-final}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -198,7 +202,7 @@ r_R,\; r_I,\; r_S,\; r_E,\; r_C,\; y).
 
 Los parámetros del generador son una semilla fija (20261018) y 3,000, 1,500 y 1,500 aspirantes base para las áreas 1, 2 y 3, respectivamente. La tabla~\ref{tab:escenarios} muestra los ocho escenarios y su cuota.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -227,7 +231,7 @@ A8 & 5\,\% & Sin coincidencias: todos los valores en 0. \\
 \subsection{Composición del dataset}
 Cada registro del conjunto es un par aspirante sintético $\times$ carrera. Por cada aspirante se genera una fila por carrera del área en \texttt{puntaje\_objetivo} y en \texttt{resultados}, y seis filas por carrera en \texttt{usuario\_criterio} (el criterio principal y uno por dimensión $R$, $I$, $S$, $E$ y $C$). La tabla~\ref{tab:composicion-dataset} describe los valores de cada registro y cómo se generan a partir de una afinidad latente $a \in [0, 1]$.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -264,7 +268,7 @@ Cada aspirante pertenece a una sola partición, definida al crearlo: en el lote 
 
 Antes de cargar, el notebook ejecuta 14 controles: integridad del catálogo, 12 casos de prueba de la fórmula, claves únicas, ausencia de huérfanos, filas por aspirante, escalas válidas, etiquetas recalculadas, monotonía de la fórmula (10,000 pruebas aleatorias en las que subir $O$, $P$ o un $m_k$ nunca reduce $y$), cuotas y rotación de focos, mínimos por carrera, dominios, rangos de identificadores y reproducibilidad por \textit{hash}. La carga usa \texttt{COPY} por lotes dentro de una transacción. La salida guardada del notebook corresponde al área 3 (tabla~\ref{tab:dataset-area3}): 1,500 aspirantes base y 877 de cobertura, de un tope de 2,250 (tabla~\ref{tab:dataset-postgres}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -287,7 +291,7 @@ Prueba & 361 & 3,971 \\
 \end{table}
 
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -322,7 +326,7 @@ La comunicación entre los servicios se realiza mediante Redis Streams y grupos 
 
 \subsection{API}
 La API tiene cuatro operaciones (tabla~\ref{tab:endpoints}).
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -372,7 +376,7 @@ Jev devuelve una puntuación numérica en $[0,5]$, que puede ser fraccionaria. E
 
 El extractor valida el tipo y el rango de cada respuesta. Un tipo distinto al esperado, un valor no numérico o fuera de $[0,5]$, o una respuesta sí/no inválida produce un error en lugar de convertirse en cero. Después guarda los resultados según la tabla~\ref{tab:persistencia-extractor}, cambia el estatus a 2 y publica el \texttt{ClassifierEvent}.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -399,7 +403,7 @@ Al arrancar, antes de consumir eventos, el clasificador entrena un \texttt{Rando
 
 Cada fila del vector corresponde a un par aspirante-carrera. El entrenamiento y la inferencia utilizan funciones distintas para construirlo, pero conservan la misma estructura de características (tabla~\ref{tab:vector-clasificador}) y aplican la regla de fijar $P = 0$ cuando $O < 0.75$. En el entrenamiento se rechazan registros con características faltantes; en la inferencia, los valores ausentes se completan con cero.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -421,7 +425,7 @@ $m_k$, $r_k$ (\texttt{\{r,i,s,e,c\}\_coinc}, \texttt{\{r,i,s,e,c\}\_rep}) & Coin
 
 En el entrenamiento se exige que no falten valores, que no haya duplicados y que los porcentajes estén en $[0, 1]$. La etiqueta es la afinidad calculada para el aspirante sintético. En la inferencia se arma una fila por carrera del área, se rellena con 0 lo que el aspirante no tiene y se ordenan las columnas como las espera el modelo; se rechaza más de un registro por carrera y dimensión. La predicción se recorta al intervalo $[0, 1]$ y las carreras se ordenan de mayor a menor. La tabla~\ref{tab:hiperparametros} muestra la configuración; los demás parámetros conservan el valor por defecto de scikit-learn, por ejemplo, profundidad sin límite.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -520,67 +524,81 @@ Ante un error de red, la pantalla de espera muestra un aviso y sigue consultando
 
 El diseño visual se sustenta en una investigación de UI/UX que definió una paleta y principios de interacción específicos para el perfil del aspirante (figura~\ref{fig:uiux-athena}). La paleta base usa Violeta \texttt{\#7C3AED}, Magenta \texttt{\#E879F9} y Cian \texttt{\#22D3EE} como colores de acento sobre un fondo claro \texttt{\#F9FAFC} con texto oscuro \texttt{\#0F172A}. Los principios de UX se concentran en tres ejes: recorrido guiado por etapas, indicador de progreso con mensajes claros y un avatar que acompaña al aspirante durante todo el cuestionario.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{imagenesFinal/uiuxat.jpeg}
 \caption{Especificación de UI/UX de ATHENA: paleta de colores, tipografía, componentes visuales y principios de experiencia de usuario}
 \label{fig:uiux-athena}
 \end{figure}
 
-Las figuras~\ref{fig:sitio-intro} a~\ref{fig:sitio-resultado} muestran las pantallas del sitio implementado, recorridas en el orden en que las ve el aspirante.
+La figura~\ref{fig:sitio-intro} muestra cómo se comunica el propósito orientador del cuestionario antes de solicitar información personal.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{imagenesFinal/introSA.png}
+\includegraphics[width=0.88\linewidth,height=0.28\textheight,keepaspectratio]{imagenesFinal/introSA.png}
 \caption{Pantalla de introducción: presenta el propósito del sistema, sus etapas y las instrucciones para responder el cuestionario.}
 \label{fig:sitio-intro}
 \end{figure}
 
-\begin{figure}[H]
+En la figura~\ref{fig:sitio-daper}, la elección del área determina qué programas y preguntas recuperará el sitio para esa sesión.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{imagenesFinal/daperSa.png}
+\includegraphics[width=0.88\linewidth,height=0.28\textheight,keepaspectratio]{imagenesFinal/daperSa.png}
 \caption{Pantalla de datos personales: captura nombre, correo, edad, avatar acompañante, área de conocimiento y aceptación de términos.}
 \label{fig:sitio-daper}
 \end{figure}
 
-\begin{figure}[H]
+La figura~\ref{fig:sitio-expob} introduce la primera tarea del aspirante: valorar su interés por los objetivos formativos de las carreras del área elegida.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{imagenesFinal/expobSa.png}
+\includegraphics[width=0.88\linewidth,height=0.28\textheight,keepaspectratio]{imagenesFinal/expobSa.png}
 \caption{Pantalla de explicación de la sección de valoración de objetivos: describe al aspirante el propósito de la sección y cómo responder las preguntas antes de comenzar.}
 \label{fig:sitio-expob}
 \end{figure}
 
-\begin{figure}[H]
+En el ejemplo de la figura~\ref{fig:sitio-pobj}, una valoración de cuatro o cinco exige justificar la respuesta. Esa justificación aporta texto al extractor.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{imagenesFinal/pobjSa.png}
+\includegraphics[width=0.88\linewidth,height=0.28\textheight,keepaspectratio]{imagenesFinal/pobjSa.png}
 \caption{Ejemplo de una pregunta de objetivo: el aspirante califica de 1 a 5 el objetivo formativo de una carrera; con calificación de 4 o 5 el campo de justificación en texto libre se vuelve obligatorio.}
 \label{fig:sitio-pobj}
 \end{figure}
 
-\begin{figure}[H]
+La figura~\ref{fig:sitio-expria} prepara al aspirante para una tarea distinta: identificar habilidades propias y respaldarlas con una experiencia.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{imagenesFinal/expriaSa.png}
+\includegraphics[width=0.88\linewidth,height=0.28\textheight,keepaspectratio]{imagenesFinal/expriaSa.png}
 \caption{Pantalla de explicación de la sección RIASEC: describe al aspirante el propósito de la sección y cómo seleccionar habilidades y redactar la respuesta abierta antes de comenzar.}
 \label{fig:sitio-expria}
 \end{figure}
 
-\begin{figure}[H]
+La figura~\ref{fig:sitio-pria} muestra las dos entradas que recibe el extractor para una dimensión RIASEC: las habilidades seleccionadas y el relato del aspirante.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{imagenesFinal/priaSa.png}
+\includegraphics[width=0.88\linewidth,height=0.28\textheight,keepaspectratio]{imagenesFinal/priaSa.png}
 \caption{Ejemplo de una pregunta de la sección RIASEC: lista de habilidades para seleccionar por dimensión y campo de respuesta abierta obligatoria donde el aspirante describe su experiencia.}
 \label{fig:sitio-pria}
 \end{figure}
 
-\begin{figure}[H]
+La figura~\ref{fig:sitio-espe} muestra la espera entre el envío y la entrega. El sitio consulta el estado con el identificador de la evaluación para informar del avance.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{imagenesFinal/espeSa.png}
+\includegraphics[width=0.88\linewidth,height=0.28\textheight,keepaspectratio]{imagenesFinal/espeSa.png}
 \caption{Pantalla de espera: muestra el avance del procesamiento por estados (1 a 3) mientras los servicios evalúan las respuestas.}
 \label{fig:sitio-espe}
 \end{figure}
 
-\begin{figure}[H]
+En la figura~\ref{fig:sitio-resultado}, el aspirante puede comparar los porcentajes y consultar los planteles. Esta vista se presenta cuando la mejor coincidencia alcanza el umbral del 60\,\%.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{imagenesFinal/resultadoSa.png}
+\includegraphics[width=0.88\linewidth,height=0.28\textheight,keepaspectratio]{imagenesFinal/resultadoSa.png}
 \caption{Pantalla de resultados: presenta las tres carreras con mayor afinidad, ordenadas de mayor a menor, con su porcentaje y las escuelas donde se imparten.}
 \label{fig:sitio-resultado}
 \end{figure}

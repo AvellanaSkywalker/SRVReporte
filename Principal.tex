@@ -16,7 +16,7 @@
 %%%%%%%%%%%%%  Datos de la Portada y acta
 \title{SISTEMA BASADO EN APRENDIZAJE AUTOMÁTICO PARA LA RECOMENDACIÓN VOCACIONAL DE CARRERAS DEL INSTITUTO POLITÉCNICO NACIONAL EN LA CIUDAD DE MÉXICO}
 \unidad{\Upiita}
-\mes{Noviembre}                               %%%% mes
+\mes{Diciembre}                               %%%% mes
 \anio{2026}                              %%%% año
 %\impreso{pdf}							%%%% opciones: pdf, papel
 \nalumnos{2}
@@ -54,6 +54,11 @@
 }
 \makeatother
 \frontmatter
+\raggedbottom
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.78}
 
 \pagestyle{fancy}
 \renewcommand{\chaptermark}[1]{\markboth{#1}{}}
@@ -153,8 +158,8 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \include{capitulos/conclusion_trabajo_futuro}
 %%% modificar archivo capitulos/conclusion_trabajo_futuro.tex
-\let\cleardoublepage\originalcleardoublepage
-\let\cleartooddpage\originalcleartooddpage
+
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \newpage
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -164,7 +169,7 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%    APENDICES  %%%%%%%%%%%%%%%%%%%%%%%%%%%
 \backmatter
-\part{Anexos}
+\phantomsection\addcontentsline{toc}{part}{Anexos}
 \anexo
 % Destinos PDF exclusivos para los anexos, sin cambiar la numeración visible.
 \renewcommand{\theHchapter}{anexo.\Alph{chapter}}

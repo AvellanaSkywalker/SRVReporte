@@ -4,7 +4,7 @@ Este capítulo presenta el diseño establecido antes de la implementación. Desc
 \section{Diseño conceptual}
 El aspirante responde un cuestionario en el sitio web. Sus respuestas se envían al sistema y se comparan con las características de las carreras que pertenecen al área que eligió. Después, el sistema calcula cuál tiene mayor relación con los intereses y habilidades expresados por el aspirante. Finalmente, presenta las tres carreras más afines y señala las escuelas del Instituto Politécnico Nacional donde se imparten (figura~\ref{fig:diseno-conceptual}).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth,keepaspectratio]{imagenesFinal/conceptual.png}
 \caption{Diseño conceptual del sistema}
@@ -19,7 +19,9 @@ Los requerimientos se codifican de la siguiente forma:
 \end{itemize}
 Constituyen la línea base de diseño. Su grado de cumplimiento se evalúa en el capítulo de pruebas y resultados.
 
-\begin{table}[H]
+La tabla~\ref{tab:req_imp} establece los componentes que deben comunicarse y las condiciones para desplegarlos.
+
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.15}
@@ -58,7 +60,9 @@ El despliegue debe realizarse en Google Cloud. \\
 \end{tabularx}
 \end{table}
 
-\begin{table}[H]
+La tabla~\ref{tab:req_int} define qué información debe ver o introducir el aspirante en las distintas etapas, incluida la presentación de las carreras sugeridas.
+
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.15}
@@ -114,6 +118,8 @@ Los resultados deben mostrarse con gráficos y una explicación textual de la co
 \bottomrule
 \end{tabularx}
 \end{table}
+
+La tabla~\ref{tab:req_gen} desglosa los requisitos por identificador para poder contrastar cada función y condición de operación con el prototipo.
 
 \begingroup
 \small
@@ -263,9 +269,9 @@ El sistema debe comunicar explícitamente en la pantalla de introducción y en l
 \section{Diseño modular}
 El sistema se divide en servicios desacoplados con una responsabilidad cada uno (figura~\ref{fig:diseno-modular}). Esto permite que captura, análisis de texto, predicción y persistencia escalen y fallen de forma independiente.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/modular.png}
+\includegraphics[angle=90,height=0.68\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/modular.png}
 \caption{Diseño modular del sistema}
 \label{fig:diseno-modular}
 \end{figure}
@@ -306,7 +312,7 @@ Cada fila de entrada corresponde a una carrera evaluada para un aspirante y cont
 
 La afinidad se define como la combinación ponderada de la intención declarada, la coherencia argumentativa y la alineación de habilidades. La intención declarada corresponde a la calificación del objetivo ($O$), la coherencia argumentativa a la coincidencia con su justificación ($P$) y la alineación de habilidades a las coincidencias y repeticiones por dimensión ($m_k$ y $r_k$).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -357,7 +363,7 @@ El procesamiento es reactivo: cada servicio recibe un evento, lo procesa y publi
 \noindent\textbf{1. Sitio web.}\par\smallskip
 El aspirante pasa por cinco pantallas: introducción; datos, área y términos; objetivos; RIASEC; y resultados (figura~\ref{fig:flujo-website}). Tras elegir el área, el sitio solicita a la API las preguntas correspondientes. Al terminar el cuestionario, valida los campos y envía las respuestas en un solo objeto JSON. Después espera el resultado para mostrar las tres carreras y sus escuelas.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{imagenesFinal/website.png}
 \caption{Diagrama de flujo del sitio web}
@@ -367,7 +373,7 @@ El aspirante pasa por cinco pantallas: introducción; datos, área y términos; 
 \noindent\textbf{2. API.}\par\smallskip
 La API expone cuatro operaciones: lista de áreas, preguntas de un área, recepción de respuestas y consulta de resultados (figura~\ref{fig:flujo-api}). Al recibir las respuestas, valida su estructura con Pydantic, genera un identificador único (UUID), registra al usuario y publica un \texttt{ExtractorEvent}. Responde de inmediato con el UUID, que el sitio usa para consultar el resultado cuando esté listo.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.88\textwidth,height=0.55\textheight,keepaspectratio]{imagenesFinal/api.png}
 \caption{Diagrama de la API}
@@ -377,7 +383,7 @@ La API expone cuatro operaciones: lista de áreas, preguntas de un área, recepc
 \noindent\textbf{3. Extractor.}\par\smallskip
 El extractor lee el \texttt{ExtractorEvent}, arma un prompt con las respuestas del aspirante y los criterios de las carreras del área y consulta a Jev en una sola llamada (figura~\ref{fig:flujo-extractor}). Con la respuesta construye la lista de habilidades con su porcentaje de coincidencia y publica un \texttt{ClassifierEvent}.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.60\textwidth,height=0.62\textheight,keepaspectratio]{imagenesFinal/extractor.png}
 \caption{Diagrama de flujo del extractor}
@@ -387,7 +393,7 @@ El extractor lee el \texttt{ExtractorEvent}, arma un prompt con las respuestas d
 \noindent\textbf{4. Clasificador y constructor de respuesta.}\par\smallskip
 El clasificador lee el \texttt{ClassifierEvent}, consulta en la base de datos las coincidencias ya persistidas, arma el vector de características y aplica el modelo del área elegida. Después publica un \texttt{ConstructorEvent} con el UUID y la lista completa de carreras con su afinidad. El constructor ordena el ranking, persiste las tres carreras con mayor afinidad y actualiza el estado del usuario; no aplica un umbral de fallo. Al consultar los resultados, el sitio muestra las tres carreras si la afinidad máxima es de al menos 60\,\%; si es menor, presenta el aviso de resultado no concluyente. En ambos casos el constructor conserva las tres carreras en la base de datos (figura~\ref{fig:flujo-classifier}).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.82\textwidth,height=0.60\textheight,keepaspectratio]{imagenesFinal/classifier.png}
 \caption{Diagrama de flujo de clasificación y construcción de la respuesta}
@@ -397,7 +403,7 @@ El clasificador lee el \texttt{ClassifierEvent}, consulta en la base de datos la
 \subsection{Contratos de eventos}
 Los servicios se comunican con eventos JSON tipados con Pydantic (tabla~\ref{tab:eventos}). Un esquema común entre servicios evita incompatibilidades de formato.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -425,9 +431,9 @@ La información se almacena en una base de datos relacional llamada Athena, en P
     \item \textbf{Operación:} \texttt{usuarios}, \texttt{puntaje\_objetivo}, \texttt{usuario\_criterio} y \texttt{resultados}. \texttt{usuarios} identifica cada sesión con un UUID, un estatus de procesamiento (pendiente, extraído, clasificado o completado) y un tipo (entrenamiento, validación, prueba o real). Las otras tres tablas guardan la calificación de cada objetivo, la coincidencia y repeticiones de cada criterio, y el porcentaje de coincidencia por carrera.
 \end{enumerate}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/baseDatosathena.png}
+\includegraphics[angle=90,height=0.68\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/baseDatosathena.png}
 \caption{Diagrama entidad-relación de la base de datos Athena}
 \label{fig:arquitectura-base-datos}
 \end{figure}
@@ -437,9 +443,9 @@ El sistema se organiza en partes independientes que realizan una sola actividad 
 
 Cada parte entrega su resultado a la siguiente mediante una lista de espera administrada por Redis. De esta manera, una parte puede tardar sin impedir que el sitio confirme la recepción de la evaluación. Si una etapa presenta un problema, las demás continúan disponibles y el proceso puede repararse sin volver a construir todo el sistema.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/arquitectura.png}
+\includegraphics[angle=90,height=0.68\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/arquitectura.png}
 \caption{Arquitectura de software orientada a eventos}
 \label{fig:arquitectura-software}
 \end{figure}
@@ -449,9 +455,9 @@ El sistema está diseñado para operar en Google Cloud, como se muestra en la fi
 
 Redis mantiene la comunicación entre las partes del sistema y funciona como un área de espera para las evaluaciones. El sitio web y la API son los únicos componentes accesibles desde Internet. Los demás componentes permanecen protegidos dentro de la red privada y solo pueden comunicarse entre sí.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[angle=90,height=0.82\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/infraestructura.png}
+\includegraphics[angle=90,height=0.68\textheight,width=\textwidth,keepaspectratio]{imagenesFinal/infraestructura.png}
 \caption{Arquitectura de infraestructura y despliegue en la nube}
 \label{fig:arquitectura-nube}
 \end{figure}
